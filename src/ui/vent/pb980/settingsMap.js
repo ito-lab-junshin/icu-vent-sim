@@ -49,6 +49,9 @@ export function toEngineSettings(pb) {
     tHigh: pb.th,
     tLow: pb.tl,
     pPeakAlarm: pb.pPeak,
+    // Hamilton C6 風のリミット圧、Evita V800 風のアラーム上限。どの機種のルールを使うかは、エンジンに渡す機種 ID で決まる
+    pLimit: pb.pLimit,
+    pawHighAlarm: pb.pawHigh,
     fio2: pb.o2 / 100,
   };
 }

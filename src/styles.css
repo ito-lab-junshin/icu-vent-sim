@@ -200,3 +200,109 @@ body { margin: 0; }
 .bga-unit { font-size: 0.68rem; margin-left: 3px; }
 .bga-sub td, .bga-sub th { color: #9aa5ad; font-size: 0.72rem; }
 .bga-note { margin: 4px 0 0; font-size: 0.68rem; color: #9aa5ad; }
+
+/* 丸いコントロール（Hamilton C6 風、Evita V800 風で共用） */
+.dial { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 78px; height: 78px; border-radius: 50%;
+  font: inherit; color: #e8ecee; background: #262e34; border: 2px solid #56626b; cursor: pointer; padding: 0; line-height: 1.1; }
+.dial:focus-visible { outline: 3px solid #4fc3f7; outline-offset: 2px; }
+.dial-value { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dial-unit { font-size: 0.62rem; color: #9aa5ad; }
+.dial-label { font-size: 0.66rem; color: #c9d0d5; max-width: 70px; text-align: center; }
+
+/* Hamilton C6 風（配色・図は自作） */
+.hm { background: #1b2430; color: #e8ecee; border: 2px solid #3a4756; display: flex; flex-direction: column; gap: 6px; padding: 6px; min-width: 0; }
+.hm[data-alarm="high"] { border-color: #e5484d; } .hm[data-alarm="medium"] { border-color: #f2c14e; }
+.hm button { font: inherit; color: #e8ecee; background: #2a3544; border: 1px solid #45546a; cursor: pointer; padding: 0.25rem 0.6rem; }
+.hm button:disabled { color: #6b7786; cursor: default; }
+.hm button:focus-visible { outline: 3px solid #4fc3f7; outline-offset: 1px; }
+.hm button[aria-pressed="true"] { border-color: #6cb6ff; box-shadow: inset 0 0 0 1px #6cb6ff; }
+.hm-top { display: flex; gap: 6px; align-items: stretch; }
+.hm-modename { font-size: 1.1rem !important; font-weight: 700; min-width: 150px; text-align: left; }
+.hm-modename[data-pending] { color: #ff9f1c !important; }
+.hm-patient { font-size: 0.7rem; font-weight: 400; color: #9aa5ad; margin-right: 0.5rem; }
+.hm-message { flex: 1; padding: 0.25rem 0.6rem; background: #232d3a; font-size: 0.9rem; display: flex; align-items: center; min-width: 0; }
+.hm-message[data-priority="high"] { background: #e5484d; color: #fff; font-weight: 700; }
+.hm-message[data-priority="medium"] { background: #f2c14e; color: #111; font-weight: 700; }
+.hm-message[data-priority="low"] { background: #2f6f8f; color: #fff; }
+.hm-body { display: grid; grid-template-columns: 128px minmax(0, 1fr) 96px; gap: 6px; }
+.hm-mmp { margin: 0; display: grid; grid-template-rows: repeat(5, 1fr); gap: 4px; }
+.hm-mmp-item { border: 1px solid #3a4756; padding: 2px 6px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.hm-mmp-item dt { font-size: 0.7rem; color: #9aa5ad; display: flex; justify-content: space-between; }
+.hm-mmp-item dd { margin: 0; font-size: 1.7rem; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.hm-limits { font-size: 0.62rem; color: #9aa5ad; min-height: 0.8rem; }
+.hm-center { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.hm-canvas { display: block; width: 100%; height: 250px; }
+.hm-status { display: grid; grid-template-columns: 1fr 1.3fr; gap: 6px; }
+.hm-lung, .hm-ventstatus { border: 1px solid #3a4756; padding: 4px 8px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.hm-status-title { font-size: 0.7rem; color: #9aa5ad; }
+.hm-status-note { font-size: 0.66rem; color: #9aa5ad; }
+.hm-bar { position: relative; background: #232d3a; height: 17px; font-size: 0.7rem; overflow: hidden; }
+.hm-bar span { position: relative; z-index: 1; padding-left: 4px; line-height: 17px; white-space: nowrap; }
+.hm-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #2f6f8f; }
+.hm-bar[data-warn] i { background: #b8860b; }
+.hm-controls { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hm .dial[data-selected] { border-color: #ffe14d; box-shadow: 0 0 0 2px #ffe14d; }
+.hm .dial[data-pending] { border-color: #ff9f1c; } .hm .dial[data-pending] .dial-value { color: #ff9f1c; }
+.hm-knob { display: flex; flex-direction: column; align-items: stretch; gap: 3px; width: 100%; font-size: 0.72rem; text-align: center; color: #9aa5ad; }
+.hm-knob div { display: flex; gap: 3px; } .hm-knob div button { flex: 1; }
+.hm-confirm:not(:disabled) { background: #ff9f1c !important; color: #111 !important; font-weight: 700; }
+.hm-bottom { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; border-top: 1px solid #3a4756; padding-top: 6px; }
+.hm-bottom-note { margin-left: auto; }
+.hm-panel { position: absolute; inset: 0; background: rgba(27, 36, 48, 0.98); border: 1px solid #6cb6ff; padding: 8px 12px; overflow: auto; z-index: 2; }
+.hm-panel-head { display: flex; justify-content: space-between; align-items: center; } .hm-panel h3 { margin: 0; font-size: 1rem; }
+.hm-panel-foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.hm-choice, .hm-dials { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.hm-choice button { padding: 0.5rem 1rem; font-size: 1rem; } .hm-choice button[data-active] { background: #2f6f8f; }
+.hm-note { font-size: 0.78rem; color: #b6c0c9; margin: 6px 0 0; }
+.hm-monitor { margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 4px; }
+.hm-monitor div { border: 1px solid #3a4756; padding: 2px 6px; } .hm-monitor dt { font-size: 0.7rem; color: #9aa5ad; }
+.hm-monitor dd { margin: 0; font-size: 1.1rem; font-weight: 600; } .hm-monitor dd span { font-size: 0.66rem; font-weight: 400; color: #9aa5ad; }
+
+/* Evita V800 風（配色は自作。アラームの色だけ取扱説明書の色分けに合わせた：高優先は赤、中優先は黄、低優先はターコイズ） */
+.ev8 { background: #262626; color: #ececec; border: 2px solid #4a4a4a; display: flex; flex-direction: column; gap: 6px; padding: 6px; min-width: 0; }
+.ev8[data-alarm="high"] { border-color: #e5484d; } .ev8[data-alarm="medium"] { border-color: #f2c14e; } .ev8[data-alarm="low"] { border-color: #40e0d0; }
+.ev8 button { font: inherit; color: #ececec; background: #353535; border: 1px solid #5a5a5a; cursor: pointer; padding: 0.25rem 0.6rem; }
+.ev8 button:disabled { color: #777; cursor: default; }
+.ev8 button:focus-visible { outline: 3px solid #4fc3f7; outline-offset: 1px; }
+.ev8 button[aria-pressed="true"], .ev8 button[aria-selected="true"] { border-color: #ff9f1c; box-shadow: inset 0 0 0 1px #ff9f1c; }
+.ev8-header { display: flex; gap: 6px; align-items: stretch; }
+.ev8-patient { font-size: 0.75rem; color: #a9a9a9; align-self: center; }
+.ev8-mode { font-size: 1.1rem; font-weight: 700; align-self: center; min-width: 150px; } .ev8-mode[data-pending] { color: #ff9f1c; }
+.ev8-message { flex: 1; padding: 0.25rem 0.6rem; background: #303030; font-size: 0.9rem; display: flex; align-items: center; min-width: 0; }
+.ev8-message[data-priority="high"] { background: #e5484d; color: #fff; font-weight: 700; }
+.ev8-message[data-priority="medium"] { background: #f2c14e; color: #111; font-weight: 700; }
+.ev8-message[data-priority="low"] { background: #40e0d0; color: #111; font-weight: 700; }
+.ev8-body { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 6px; }
+.ev8-monitor { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 108px; gap: 6px; min-width: 0; }
+.ev8-canvas { display: block; width: 100%; height: 300px; }
+.ev8-numerics { margin: 0; display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; height: 300px; }
+.ev8-numerics div { border: 1px solid #4a4a4a; padding: 0 6px; display: flex; flex-direction: column; justify-content: center; }
+.ev8-numerics dt { font-size: 0.66rem; color: #a9a9a9; display: flex; justify-content: space-between; }
+.ev8-numerics dd { margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.ev8-menu { display: flex; flex-direction: column; gap: 4px; } .ev8-menu button { flex: 1; font-size: 0.78rem; padding: 0.1rem 0.3rem; }
+.ev8-therapy { border-top: 1px solid #4a4a4a; padding-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.ev8-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.ev8-controls { display: flex; gap: 8px; align-items: center; }
+.ev8-dials { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
+.ev8 .dial { width: 70px; height: 70px; }
+.ev8 .dial[data-selected] { border-color: #ff9f1c; box-shadow: 0 0 0 2px #ff9f1c; }
+.ev8 .dial[data-pending] .dial-value { color: #ff9f1c; }
+.ev8-knob { display: flex; flex-direction: column; gap: 3px; font-size: 0.72rem; text-align: center; color: #a9a9a9; padding: 4px; border-radius: 8px; min-width: 132px; }
+.ev8-knob[data-active] { background: rgba(255, 159, 28, 0.18); }
+.ev8-knob div { display: flex; gap: 3px; } .ev8-knob div button { flex: 1; }
+.ev8-confirm:not(:disabled) { background: #ff9f1c !important; color: #111 !important; font-weight: 700; }
+.ev8-foot { margin: 0; }
+.ev8-panel { position: absolute; inset: 0; background: rgba(38, 38, 38, 0.98); border: 1px solid #ff9f1c; padding: 8px 12px; overflow: auto; z-index: 2; }
+.ev8-panel-head { display: flex; justify-content: space-between; align-items: center; } .ev8-panel h3 { margin: 0; font-size: 1rem; }
+.ev8-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.ev8-note { font-size: 0.78rem; color: #c4c4c4; margin: 6px 0 0; }
+.ev8-measured { margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 4px; }
+.ev8-measured div { border: 1px solid #4a4a4a; padding: 2px 6px; } .ev8-measured dt { font-size: 0.7rem; color: #a9a9a9; }
+.ev8-measured dd { margin: 0; font-size: 1.1rem; font-weight: 600; } .ev8-measured dd span { font-size: 0.66rem; font-weight: 400; color: #a9a9a9; }
+@media (max-width: 800px) {
+  .hm-body { grid-template-columns: minmax(0, 1fr); } .hm-mmp { grid-template-rows: none; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+  .hm-controls { flex-direction: row; flex-wrap: wrap; justify-content: center; } .hm-knob { width: auto; }
+  .hm-status { grid-template-columns: minmax(0, 1fr); }
+  .ev8-body, .ev8-monitor { grid-template-columns: minmax(0, 1fr); } .ev8-numerics { height: auto; grid-template-rows: none; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+  .ev8-menu { flex-direction: row; flex-wrap: wrap; } .ev8-controls { flex-direction: column; align-items: stretch; }
+}

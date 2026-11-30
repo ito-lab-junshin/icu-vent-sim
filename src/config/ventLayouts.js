@@ -133,3 +133,66 @@ export const PB980_SETTINGS = {
     apnea: num('無呼吸時間', '無呼吸時間', 's', 10, 60, 1, 20),                                // 10〜60 秒
   },
 };
+
+// 3 機種で共有する設定（Phase 5）。3 つの画面は、同じ設定と同じ患者の状態を、機種ごとの名前と配置で表示する。
+// 設定の入れ物は PB980_SETTINGS.items に、次の項目を足したもの。
+//   pLimit       Hamilton C6 風のリミット圧（気道内圧アラームの上限 = リミット圧 + 10）
+//   pawHigh      Evita V800 風の気道内圧アラームの上限 Paw high（最大気道内圧 = Paw high − 5）
+//   bilevelKind  2 レベルの圧のモードを、APRV として表示するか、BIPAP として表示するか（計算は同じ）
+// 初期値・範囲・刻みは仮の値（references.js の hamiltonSettingDefs、evitaSettingSteps）
+export const SHARED_SETTING_ITEMS = {
+  ...PB980_SETTINGS.items,
+  pLimit: num('リミット圧', 'リミット圧', 'cmH2O', 10, 100, 1, 40),
+  pawHigh: num('Paw high', '気道内圧アラームの上限 Paw high', 'cmH2O', 10, 100, 1, 45),
+  bilevelKind: choice('2 レベルの圧', '2 レベルの圧のモードの種類', [{ value: 'APRV', label: 'APRV' }, { value: 'BIPAP', label: 'BIPAP' }], 'APRV'),
+};
+
+// 機種ごとの設定の名前と範囲。共有の設定（SHARED_SETTING_ITEMS）に上書きする。
+// Hamilton C6 風：Δ吸気圧、Δサポート圧、PEEP/CPAP、リミット圧の名称は取扱説明書 5.5.2・7.3 で確認済み（DESIGN.md 5.1）。
+//   そのほかの名称・範囲・刻み・初期値は未確認（範囲は PB980 の値をそのまま使っている）
+const over = (base, label, title, range) => ({ ...base, label, title: title ?? base.title, ...(range ? { min: range[0], max: range[1] } : {}) });
+const S = SHARED_SETTING_ITEMS;
+export const HAMILTON_SETTING_ITEMS = {
+  ...S,
+  f: over(S.f, '換気回数'),
+  vt: over(S.vt, '一回換気量'),
+  vmax: over(S.vmax, 'ピークフロー'),
+  tpl: over(S.tpl, 'ポーズ'),
+  flowPattern: over(S.flowPattern, 'フローパターン'),
+  pi: over(S.pi, 'Δ吸気圧', 'Δ吸気圧（ΔPcontrol。PEEP への上乗せ分）'),
+  ti: over(S.ti, '吸気時間'),
+  psupp: over(S.psupp, 'Δサポート圧', 'Δサポート圧（PEEP への上乗せ分）'),
+  esens: over(S.esens, 'ETS'),
+  vsens: over(S.vsens, 'フロートリガ'),
+  peep: over(S.peep, 'PEEP/CPAP'),
+  ph: over(S.ph, 'P high', '高圧（そのまま総吸気圧）'),
+  pl: over(S.pl, 'P low'),
+  th: over(S.th, 'T high'),
+  tl: over(S.tl, 'T low'),
+  rise: over(S.rise, '立ち上がり'),
+  o2: over(S.o2, '酸素濃度'),
+};
+// Evita V800 風：範囲は取扱説明書 16.2（成人）の値（DEVICE_RULES.evita.adultRanges。確認済み）。
+//   名称は 16.2 の設定値の名前に合わせた。刻み・初期値、Pinsp の基準（PEEP 上か絶対値か）、Paw high の範囲は未確認
+const E = DEVICE_RULES.evita.adultRanges;
+export const EVITA_SETTING_ITEMS = {
+  ...S,
+  f: over(S.f, 'RR', null, [1, E.rate[1]]),
+  vt: over(S.vt, 'VT', null, E.vt),
+  vmax: over(S.vmax, 'Flow', null, E.inspFlow),
+  tpl: over(S.tpl, 'ポーズ'),
+  flowPattern: over(S.flowPattern, '流量波形'),
+  pi: over(S.pi, 'Pinsp', '吸気圧（PEEP への上乗せ分として扱っている）', [1, E.pinsp[1]]),
+  ti: over(S.ti, 'Ti', null, [0.2, E.ti[1]]),
+  psupp: over(S.psupp, 'ΔPsupp', null, E.psupp),
+  esens: over(S.esens, 'Insp. term.', '吸気終了基準（ピーク吸気流量比）', E.inspTerm),
+  vsens: over(S.vsens, 'Flow trigger', null, E.trigger),
+  peep: over(S.peep, 'PEEP', null, E.peep),
+  ph: over(S.ph, 'Phigh', null, [5, E.aprv.phigh[1]]),
+  pl: over(S.pl, 'Plow', null, E.aprv.plow),
+  th: over(S.th, 'Thigh', null, [0.2, E.aprv.thigh[1]]),
+  tl: over(S.tl, 'Tlow', null, [0.2, E.aprv.tlow[1]]),
+  rise: over(S.rise, 'Slope', '圧立ち上がり時間', E.slope),
+  o2: over(S.o2, 'FiO2', null, E.fio2),
+};
+export const DEVICE_SETTING_ITEMS = { pb980: SHARED_SETTING_ITEMS, hamilton: HAMILTON_SETTING_ITEMS, evita: EVITA_SETTING_ITEMS };

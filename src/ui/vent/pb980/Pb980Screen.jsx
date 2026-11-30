@@ -1,16 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PB980_SETTINGS } from '../../../config/ventLayouts.js';
-import { predictedBodyWeight } from '../../../engine/patient.js';
-import { summarizeBreaths } from '../../../engine/breathMetrics.js';
-import { evaluateAlarms } from '../../../engine/alarms.js';
 import { DEFAULT_HOLD_TIME } from '../../../engine/maneuvers.js';
-import { useSimulation } from '../../SimulationContext.jsx';
-import {
-  currentValues, hasPending, isPending, changeSetting, nudgeSetting, confirmSettings, cancelSettings,
-} from '../ventSettings.js';
+import { useVentScreen } from '../useVentScreen.js';
 import WaveformCanvas, { TRACE_PAW, TRACE_FLOW, TRACE_VOLUME_BREATH } from '../WaveformCanvas.jsx';
 import LoopCanvas from '../LoopCanvas.jsx';
-import { toEngineSettings, alarmLimits, modeDisplayName, settingKeysFor } from './settingsMap.js';
+import { modeDisplayName, settingKeysFor } from './settingsMap.js';
 import { patientDataPages } from './patientData.js';
 import PatientDataBanner from './PatientDataBanner.jsx';
 import SettingsBar from './SettingsBar.jsx';
@@ -30,63 +24,16 @@ const TRACES = [
 ];
 const TRACES_WITH_LOOP = TRACES.slice(0, 2);
 
-// model: アラーム消音の時間 120 秒（機種の値は取扱説明書で未確認。音は出ないので、表示だけに使う）
-const ALARM_SILENCE_SEC = 120;
-
-// settings、setSettings：PB980 風の設定（保留と確定）。画面を切り替えても消えないように、App が持つ
+// settings、setSettings：3 機種で共有する設定（保留と確定）。画面を切り替えても消えないように、App が持つ
 export default function Pb980Screen({ settings, setSettings }) {
-  const [selected, setSelected] = useState(null);
   const [panel, setPanel] = useState(null); // null | 'setup' | 'alarm'
   const [layout, setLayout] = useState('waves'); // 'waves' | 'loops'
-  const [silencedUntil, setSilencedUntil] = useState(null);
-  const [resolved, setResolved] = useState([]); // 鳴ったあと解除されたアラーム（リセットで消す）
-
-  const values = currentValues(settings);
-  const confirmed = settings.confirmed;
-
-  // エンジンには確定済みの設定だけを渡す（O2 も渡す）
-  const { sim, breaths, status, inspHold, expHold, manualBreath, applySettings } = useSimulation();
-  const engineSettings = useMemo(() => toEngineSettings(confirmed), [confirmed]);
-  useEffect(() => {
-    applySettings(engineSettings);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engineSettings]);
-
-  const summary = useMemo(() => summarizeBreaths(breaths), [breaths]);
+  const vent = useVentScreen({ settings, setSettings, defs });
+  const {
+    sim, breaths, status, inspHold, expHold, manualBreath, values, confirmed, selected, nudge, choose, confirm, cancel, tileProps,
+    summary, alarms, resolved, silenced, silenceLeft, pbw, modePending,
+  } = vent;
   const pages = useMemo(() => patientDataPages(breaths, summary, confirmed.o2), [breaths, summary, confirmed.o2]);
-  const alarms = evaluateAlarms({
-    limits: alarmLimits(confirmed),
-    // いまの呼吸が打ち切られたら、その呼吸が終わるのを待たずにアラームを出す
-    lastBreath: status.terminated ? { ...(breaths.at(-1) ?? {}), highPressureTerminated: true } : breaths.at(-1) ?? null,
-    summary,
-    timeSinceInspStart: status.t - status.lastInspStart,
-  });
-  const alarmIds = alarms.map((a) => a.id).join(',');
-  const previousAlarms = useRef([]);
-  useEffect(() => {
-    const now = alarms.map((a) => a.id);
-    const gone = previousAlarms.current.filter((a) => !now.includes(a.id));
-    if (gone.length > 0) setResolved((r) => [...r.filter((x) => !gone.some((g) => g.id === x.id) && !now.includes(x.id)), ...gone]);
-    else setResolved((r) => (r.some((x) => now.includes(x.id)) ? r.filter((x) => !now.includes(x.id)) : r));
-    previousAlarms.current = alarms;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [alarmIds]);
-
-  const silenced = silencedUntil != null && status.t < silencedUntil;
-  const silenceLeft = silenced ? Math.ceil(silencedUntil - status.t) : 0;
-
-  const select = (key) => setSelected(key);
-  const nudge = (key, d) => setSettings((s) => nudgeSetting(s, key, d, defs));
-  const choose = (key, v) => setSettings((s) => changeSetting(s, key, v, defs));
-  const confirm = () => { setSettings(confirmSettings); setSelected(null); };
-  const cancel = () => { setSettings(cancelSettings); setSelected(null); };
-  const tileProps = (key) => ({
-    def: defs[key], value: values[key], pending: isPending(settings, key), selected: selected === key,
-    onSelect: select, onNudge: nudge, onConfirm: confirm, onCancel: cancel,
-  });
-
-  const pbw = predictedBodyWeight(values.height, values.sex);
-  const modePending = isPending(settings, 'mode') || isPending(settings, 'mandatoryType');
   const togglePanel = (name) => setPanel((p) => (p === name ? null : name));
   const top = alarms[0];
 
@@ -136,11 +83,11 @@ export default function Pb980Screen({ settings, setSettings }) {
         onExpPause={() => expHold(DEFAULT_HOLD_TIME)}
         onManual={manualBreath}
         silenced={silenced}
-        onSilence={() => setSilencedUntil(silenced ? null : status.t + ALARM_SILENCE_SEC)}
-        onAlarmReset={() => { setResolved([]); setSilencedUntil(null); }}
+        onSilence={vent.toggleSilence}
+        onAlarmReset={vent.resetAlarms}
         knobLabel={selected ? defs[selected].label : null}
         onKnob={(d) => selected && nudge(selected, d)}
-        canConfirm={hasPending(settings)} onConfirm={confirm} onCancel={cancel}
+        canConfirm={vent.hasPending} onConfirm={confirm} onCancel={cancel}
       />
 
       <p className="pb-note">

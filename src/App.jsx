@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { VENT_LAYOUTS } from './config/ventLayouts.js';
 import EngineViewer from './ui/dev/EngineViewer.jsx';
 import Pb980Screen from './ui/vent/pb980/Pb980Screen.jsx';
-import { toEngineSettings, DEVICE_ID } from './ui/vent/pb980/settingsMap.js';
+import HamiltonScreen from './ui/vent/hamilton/HamiltonScreen.jsx';
+import EvitaScreen from './ui/vent/evita/EvitaScreen.jsx';
+import { toEngineSettings } from './ui/vent/pb980/settingsMap.js';
 import { initialPbSettings } from './ui/vent/pb980/scenarioSettings.js';
 import Unverified from './ui/vent/Unverified.jsx';
 import { SimulationProvider, useSimulation } from './ui/SimulationContext.jsx';
@@ -13,8 +15,9 @@ import ScenarioPicker from './ui/scenario/ScenarioPicker.jsx';
 import OrdersPanel from './ui/orders/OrdersPanel.jsx';
 import { getScenario, DEFAULT_SCENARIO_ID } from './scenarios/index.js';
 
-// Phase 4B：上にシナリオと時間制御、左にベッドサイドモニタ・トレンド・オーダーと処置、右に人工呼吸器（PB980 風）。
-// Hamilton 風と Evita 風は Phase 5。計算エンジンの確認用ページは URL の #engine。
+// Phase 5：上にシナリオと時間制御、左にベッドサイドモニタ・トレンド・オーダーと処置、右に人工呼吸器（3 機種を切り替え）。
+// 3 つの画面は、同じ設定と同じ患者の状態を、機種ごとの名前と配置で表示する。圧の上限のルールだけが機種で違う。
+// 計算エンジンの確認用ページは URL の #engine。
 
 const FOOT = '教育用シミュレータです。実在する機器のメーカーとは関係がなく、臨床判断に用いないでください。';
 
@@ -35,14 +38,9 @@ function Simulator({ layout, pbSettings, setPbSettings, onStartScenario }) {
           <OrdersPanel api={api} />
         </section>
         <section className={`panel vent vent-${layout}`} aria-label="人工呼吸器">
-          {layout === 'pb980' ? (
-            <Pb980Screen settings={pbSettings} setSettings={setPbSettings} />
-          ) : (
-            <>
-              <h2>人工呼吸器</h2>
-              <p>{VENT_LAYOUTS.find((l) => l.id === layout).label} の画面は Phase 5 で作成</p>
-            </>
-          )}
+          {layout === 'pb980' && <Pb980Screen settings={pbSettings} setSettings={setPbSettings} />}
+          {layout === 'hamilton' && <HamiltonScreen settings={pbSettings} setSettings={setPbSettings} />}
+          {layout === 'evita' && <EvitaScreen settings={pbSettings} setSettings={setPbSettings} />}
         </section>
       </main>
     </>
@@ -86,7 +84,7 @@ export default function App() {
     <div className="shell">
       <header className="topbar">
         <h1>ICU Vent Sim</h1>
-        <p className="sub">人工呼吸器管理シミュレータ（開発中 Phase 4B）</p>
+        <p className="sub">人工呼吸器管理シミュレータ（開発中 Phase 5）</p>
         <a className="dev-link" href="#engine">計算エンジンの確認ページ</a>
         <nav className="layout-switch" aria-label="人工呼吸器レイアウトの切り替え">
           {VENT_LAYOUTS.map((l) => (
@@ -96,7 +94,7 @@ export default function App() {
           ))}
         </nav>
       </header>
-      <SimulationProvider key={`${session.scenarioId}-${session.run}`} scenario={scenario} initialSettings={initialSettings} deviceId={DEVICE_ID}>
+      <SimulationProvider key={`${session.scenarioId}-${session.run}`} scenario={scenario} initialSettings={initialSettings} deviceId={layout}>
         <Simulator layout={layout} pbSettings={pbSettings} setPbSettings={setPbSettings} onStartScenario={startScenario} />
       </SimulationProvider>
       <footer className="foot">{FOOT}</footer>

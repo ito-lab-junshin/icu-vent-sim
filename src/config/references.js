@@ -51,6 +51,14 @@ export const REFERENCES = {
     status: 'unverified',
     source: 'PB980 風の画面のアラームの優先度の割り当てと色・消音の時間・リセットの動作 — カタログに記載がなく、仮の値。取扱説明書のアラームの章で確認予定',
   },
+  hamiltonSettingDefs: {
+    status: 'unverified',
+    source: 'Hamilton C6 風の画面の設定の名称（Δ吸気圧・Δサポート圧・PEEP/CPAP・リミット圧を除く）・範囲・刻み・初期値、メインモニタリングパラメータの項目と並び — 仮の値。取扱説明書で確認予定',
+  },
+  evitaSettingSteps: {
+    status: 'unverified',
+    source: 'Evita V800 風の画面の設定の刻み・初期値、Pinsp の基準（PEEP 上か絶対値か）、Paw high の範囲、数値パラメータ欄の項目と並び — 仮の値。範囲は取扱説明書 16.2 で確認済み',
+  },
   pb980PeakAlarmTruncation: {
     status: 'unverified',
     source: 'PB980：PEAK アラーム上限に達したときの吸気の打ち切り — 2026-11-11 伊藤先生の了承で実装。取扱説明書の原文で確認予定',

@@ -68,7 +68,8 @@ function draw(canvas, trend, marks, items, rangeSec, tNow) {
       ctx.moveTo(left, y(g));
       ctx.lineTo(w - right, y(g));
       ctx.stroke();
-      ctx.fillText(String(Math.round(g * 100) / 100), left - 4, y(g));
+      // 段が低いときは、目盛りの数字を省く（重なって読めないため。いまの値は項目名の横に出る）
+      if (rowH >= 28) ctx.fillText(String(Math.round(g * 100) / 100), left - 4, y(g));
     }
     // 設定を変えた時刻
     ctx.setLineDash([3, 3]);
