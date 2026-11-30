@@ -9,8 +9,8 @@ export function formatElapsed(seconds) {
   return `${Math.floor(s / 3600)}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 }
 
-// children：左端に置く部品（シナリオの選択など）
-export default function TimeControl({ api, children }) {
+// children：左端に置く部品（シナリオの選択など）。onDebrief があれば「振り返り」のボタンを出す
+export default function TimeControl({ api, children, onDebrief }) {
   const { status, running, setRunning, speed, setSpeed, jumpBy } = api;
   return (
     <div className="timebar" role="group" aria-label="時間の進め方">
@@ -27,6 +27,7 @@ export default function TimeControl({ api, children }) {
           <button key={j.seconds} type="button" onClick={() => jumpBy(j.seconds)}>{j.label}進める</button>
         ))}
       </div>
+      {onDebrief && <button type="button" className="timebar-debrief" onClick={onDebrief}>振り返り</button>}
       <span className="timebar-note">時間経過ボタンは、いまの設定のまま時間だけを進めます</span>
     </div>
   );

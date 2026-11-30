@@ -58,7 +58,7 @@ export function initialSlowState(gas, settings, baselinePressure, n = 0, lung = 
 export function advanceLungState(slow, { pEndInsp, pEndExp, dtSec }, baseLung, dynamics = null) {
   const lung = effectiveLung(baseLung, slow, dynamics);
   const o = advanceOpenFraction(slow.o, { pEndInsp, pEndExp }, dtSec, lung.recruitment ?? RECRUITMENT_DEFAULT);
-  return { ...slow, o, pEndInsp, ...lungState(lung, o, pEndInsp) };
+  return { ...slow, o, pEndInsp, pEndExp, ...lungState(lung, o, pEndInsp) };
 }
 
 // 3 区画の肺があるとき、いまの肺の状態（コンプライアンス、シャント率、肺胞死腔率）を入れた患者のパラメータを返す

@@ -2,6 +2,8 @@ import { createContext, useContext, useRef, useState } from 'react';
 import { useVentSimulation } from './vent/useVentSimulation.js';
 import { bloodGasResult } from '../engine/bloodGas.js';
 import { imagingResult } from '../engine/imaging.js';
+import { describeSettingsChange } from '../engine/debrief.js';
+import { ECMO_CONFIGS } from '../engine/ecmo.js';
 import { useMemo } from 'react';
 
 // エンジンの状態を画面全体で共有する。人工呼吸器の画面とベッドサイドモニタが、同じ状態を見る。
@@ -22,8 +24,9 @@ export function SimulationProvider({ scenario, initialSettings, deviceId, childr
   // 人工呼吸器の画面から、確定した設定を受け取る。変わっていれば、トレンドに印を付ける
   const applySettings = (next) => {
     if (JSON.stringify(next) === JSON.stringify(settings)) return;
+    const label = describeSettingsChange(settings, next);
     setSettings(next);
-    api.markEvent();
+    api.markEvent(label ? `人工呼吸器：${label}` : null);
   };
 
   // 血液ガスをオーダーする。その時刻の値が結果になる（待ち時間なし。docs/PHASE4.md 8 の H）
@@ -42,8 +45,20 @@ export function SimulationProvider({ scenario, initialSettings, deviceId, childr
 
   // VV ECMO の設定を変える（導入、設定の変更、離脱）。トレンドに印を付ける
   const setEcmo = (next) => {
+    let label;
+    if (!ecmo && next) label = `VV ECMO を導入（${ECMO_CONFIGS.find((c) => c.id === next.config).label}、血流量 ${next.flowSet.toFixed(1)} L/min、スイープガス ${next.sweep.toFixed(1)} L/min）`;
+    else if (ecmo && !next) label = 'VV ECMO を離脱';
+    else {
+      const parts = [];
+      if (ecmo.flowSet !== next.flowSet) parts.push(`血流量 ${ecmo.flowSet.toFixed(1)} → ${next.flowSet.toFixed(1)} L/min`);
+      if (ecmo.sweep !== next.sweep) parts.push(`スイープガス ${ecmo.sweep.toFixed(1)} → ${next.sweep.toFixed(1)} L/min`);
+      if (ecmo.fdo2 !== next.fdo2) parts.push(`FdO2 ${ecmo.fdo2.toFixed(2)} → ${next.fdo2.toFixed(2)}`);
+      if (ecmo.tipDistance !== next.tipDistance) parts.push(`先端の距離 ${ecmo.tipDistance} → ${next.tipDistance} cm`);
+      if (ecmo.dlAligned !== next.dlAligned) parts.push(next.dlAligned ? '送血口を三尖弁に向けた' : '送血口がずれた');
+      label = `VV ECMO：${parts.join('、')}`;
+    }
     setEcmoState(next);
-    api.markEvent();
+    api.markEvent(label);
   };
 
   const value = {

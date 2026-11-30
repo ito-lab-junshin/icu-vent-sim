@@ -14,6 +14,8 @@ import TrendChart from './ui/time/TrendChart.jsx';
 import ScenarioPicker from './ui/scenario/ScenarioPicker.jsx';
 import OrdersPanel from './ui/orders/OrdersPanel.jsx';
 import EcmoConsole from './ui/ecmo/EcmoConsole.jsx';
+import HintPanel from './ui/debrief/HintPanel.jsx';
+import DebriefScreen from './ui/debrief/DebriefScreen.jsx';
 import { getScenario, DEFAULT_SCENARIO_ID } from './scenarios/index.js';
 
 // Phase 5：上にシナリオと時間制御、左にベッドサイドモニタ・トレンド・オーダーと処置、右に人工呼吸器（3 機種を切り替え）。
@@ -22,16 +24,21 @@ import { getScenario, DEFAULT_SCENARIO_ID } from './scenarios/index.js';
 
 const FOOT = '教育用シミュレータです。実在する機器のメーカーとは関係がなく、臨床判断に用いないでください。';
 
-function Simulator({ layout, pbSettings, setPbSettings, onStartScenario }) {
+function Simulator({ layout, pbSettings, setPbSettings, onStartScenario, hints }) {
   const api = useSimulation();
+  const [debrief, setDebrief] = useState(false);
+  // 振り返りを開いている間は、時間を止める
+  const openDebrief = () => { api.setRunning(false); setDebrief(true); };
+  const closeDebrief = () => { setDebrief(false); api.setRunning(true); };
   return (
     <>
-      <TimeControl api={api}>
+      <TimeControl api={api} onDebrief={openDebrief}>
         <ScenarioPicker scenario={api.scenario} started={api.status.t > 0} onStart={onStartScenario} />
       </TimeControl>
       <p className="scenario-summary">{api.scenario.name}：{api.scenario.summary}
         {(api.scenario.conditions ?? []).map((c) => <strong key={c} className="scenario-condition">{c}</strong>)}<span className="scenario-note">（患者の値は仮の値）</span>{' '}
         <Unverified refKey="scenarioInitialSettings" what="最初の人工呼吸器設定（シナリオの初期値。ガイドラインの推奨値ではない）" /></p>
+      {hints && <HintPanel api={api} />}
       <main className="grid">
         <section className="panel monitor" aria-label="ベッドサイドモニタ">
           <BedsideMonitor api={api} />
@@ -45,6 +52,7 @@ function Simulator({ layout, pbSettings, setPbSettings, onStartScenario }) {
         </section>
       </main>
       <EcmoConsole api={api} />
+      {debrief && <DebriefScreen api={api} onClose={closeDebrief} />}
     </>
   );
 }
@@ -60,6 +68,16 @@ export default function App() {
   const startScenario = (id) => {
     setPbSettings(initialPbSettings(getScenario(id)));
     setSession((x) => ({ scenarioId: id, run: x.run + 1 }));
+  };
+  // ヒントの有無は、指導者が切り替える。URL の ?hints=1 で「あり」になる（学習者に配る URL で決める）
+  const [hints, setHints] = useState(() => new URLSearchParams(window.location.search).get('hints') === '1');
+  const toggleHints = () => {
+    const next = !hints;
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.set('hints', '1');
+    else url.searchParams.delete('hints');
+    window.history.replaceState(null, '', url);
+    setHints(next);
   };
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => {
@@ -86,7 +104,7 @@ export default function App() {
     <div className="shell">
       <header className="topbar">
         <h1>ICU Vent Sim</h1>
-        <p className="sub">人工呼吸器管理シミュレータ（開発中 Phase 6）</p>
+        <p className="sub">人工呼吸器管理シミュレータ（開発中 Phase 7）</p>
         <a className="dev-link" href="#engine">計算エンジンの確認ページ</a>
         <nav className="layout-switch" aria-label="人工呼吸器レイアウトの切り替え">
           {VENT_LAYOUTS.map((l) => (
@@ -97,9 +115,12 @@ export default function App() {
         </nav>
       </header>
       <SimulationProvider key={`${session.scenarioId}-${session.run}`} scenario={scenario} initialSettings={initialSettings} deviceId={layout}>
-        <Simulator layout={layout} pbSettings={pbSettings} setPbSettings={setPbSettings} onStartScenario={startScenario} />
+        <Simulator layout={layout} pbSettings={pbSettings} setPbSettings={setPbSettings} onStartScenario={startScenario} hints={hints} />
       </SimulationProvider>
-      <footer className="foot">{FOOT}</footer>
+      <footer className="foot">
+        {FOOT}
+        <button type="button" className="foot-hints" aria-pressed={hints} onClick={toggleHints}>指導者用：ヒント {hints ? 'あり' : 'なし'}</button>
+      </footer>
     </div>
   );
 }

@@ -334,3 +334,27 @@ body { margin: 0; }
 .ecmo-values { flex: 1; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; min-width: 240px; }
 .ecmo-values div { border: 1px solid #3a444b; padding: 2px 6px; }
 .ecmo-values dt { font-size: 0.7rem; color: #9aa5ad; } .ecmo-values dd { margin: 0; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ヒントと振り返り */
+.hints { margin: 0; padding: 0.3rem 1rem; background: #eef6ff; border-bottom: 1px solid #b6d4f2; font-size: 0.85rem; display: flex; gap: 0.75rem; align-items: baseline; }
+.hints ul { margin: 0; padding-left: 1.1rem; } .hints-none { color: #5a6266; }
+.foot { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; }
+.foot-hints, .timebar-debrief { font: inherit; padding: 0.15rem 0.6rem; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.foot-hints[aria-pressed="true"] { background: #eef6ff; border-color: #1a5fb4; }
+.foot-hints:focus-visible { outline: 3px solid #4fc3f7; outline-offset: 1px; }
+.debrief { position: fixed; inset: 0; z-index: 10; overflow: auto; background: var(--paper); padding: 1rem 1.5rem 2rem; }
+.debrief-head { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; }
+.debrief h2 { margin: 0; font-size: 1.2rem; } .debrief h3 { margin: 1.2rem 0 0.4rem; font-size: 1rem; }
+.debrief button { font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; }
+.debrief .trend-range button { background: #12171b; border-color: #3a444b; padding: 0 0.4rem; }
+.debrief .trend-head { color: #5a6266; }
+.debrief-note { font-size: 0.85rem; color: #5a6266; margin: 0.4rem 0 0; max-width: 60rem; }
+.debrief-table { border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.debrief-table th, .debrief-table td { border: 1px solid var(--line); padding: 0.2rem 0.6rem; text-align: right; }
+.debrief-table tbody th, .debrief-table thead th:first-child { text-align: left; font-weight: 400; } .debrief-table thead th { background: #eef0ed; }
+.debrief-canvas { height: 420px; max-width: 60rem; }
+.debrief-events { list-style: none; margin: 0; padding: 0; max-width: 60rem; }
+.debrief-events li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.75rem; padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
+.debrief-time { font-variant-numeric: tabular-nums; color: #5a6266; }
+.debrief-label { margin: 0; font-weight: 600; }
+.debrief-events li[data-passive] .debrief-label { font-weight: 400; color: #5a6266; } .debrief-text { margin: 0.15rem 0 0; font-size: 0.9rem; }

@@ -101,7 +101,7 @@ export function jump(state, patient, settings, deviceId, effort, seconds) {
   let s = clearRequests(state);
   let done = 0; // 進めたステップ数
   const record = (v) => points.push({
-    t: t0 + done * DT, vitals: s.slow ? deriveVitals(s.slow, patient.gas) : null, ppeak: v?.ppeak ?? null, mve: v?.mve ?? null,
+    t: t0 + done * DT, vitals: s.slow ? deriveVitals(s.slow, patient.gas) : null, ppeak: v?.ppeak ?? null, mve: v?.mve ?? null, slow: s.slow,
   });
 
   // 1. はじめの部分：ふつうの計算で進める（落ち着くのを待ち、そのあと換気を測る）

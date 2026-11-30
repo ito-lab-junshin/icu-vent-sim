@@ -10,7 +10,8 @@ import { DT } from '../../engine/units.js';
 //
 // inputsRef.current = { patient, effort, settings, deviceId }（エンジンの内部単位）
 // 返り値：
-//   sim      ref。sim.current = { state, samples（直近 windowSec 秒）, breaths（終わった呼吸）, trend（1 分ごとの記録）, marks（設定を変えた時刻） }
+//   sim      ref。sim.current = { state, samples（直近 windowSec 秒）, breaths（終わった呼吸）, trend（1 分ごとの記録）, marks（設定を変えた時刻）,
+//            events（振り返りの履歴：{ t, label }） }
 //            波形の部品が直接読む
 //   breaths  終わった呼吸の実測値（古い順、直近 60 個）
 //   status   { t, phase, lastInspStart, terminated, vitals, lung }。lung は 3 区画の肺の状態（なければ null）。約 0.2 秒ごとと、相が変わったときに更新する。
@@ -27,18 +28,24 @@ function vitalsOf(state, inputs) {
   return inputs.patient.gas && state.slow ? deriveVitals(state.slow, inputs.patient.gas) : null;
 }
 
-function trendPoint(t, vitals, ppeak, mve) {
+function trendPoint(t, vitals, ppeak, mve, slow) {
   return {
     t, ppeak, mve,
     spO2: vitals ? vitals.spO2 * 100 : null, etCO2: vitals?.etCO2 ?? null, hr: vitals?.hr ?? null, map: vitals?.map ?? null,
     paO2: vitals?.paO2 ?? null, paCO2: vitals?.paCO2 ?? null, ph: vitals?.ph ?? null,
+    // 振り返り用（3 区画の肺と、肺損傷などがあるときだけ）
+    pEndInsp: slow?.pEndInsp ?? null,
+    drivingPressure: slow?.pEndInsp != null && slow?.pEndExp != null ? slow.pEndInsp - slow.pEndExp : null,
+    mechanicalPower: slow?.mechanicalPower ?? null,
+    injury: slow?.injury ?? null,
+    openPct: slow?.o != null ? slow.o * 100 : null,
   };
 }
 
 export function useVentSimulation(inputsRef, windowSec = 10) {
   const make = () => {
     const i = inputsRef.current;
-    return { state: createState(i.patient, i.settings, i.deviceId), samples: [], breaths: [], trend: [], marks: [] };
+    return { state: createState(i.patient, i.settings, i.deviceId), samples: [], breaths: [], trend: [], marks: [], events: [] };
   };
   const sim = useRef(null);
   if (sim.current === null) sim.current = make();
@@ -68,7 +75,7 @@ export function useVentSimulation(inputsRef, windowSec = 10) {
   const record = () => {
     const s = sim.current;
     const last = s.breaths.at(-1);
-    s.trend.push(trendPoint(s.state.n * DT, vitalsOf(s.state, inputsRef.current), last?.pip ?? null, last ? summarizeBreaths(s.breaths).mve : null));
+    s.trend.push(trendPoint(s.state.n * DT, vitalsOf(s.state, inputsRef.current), last?.pip ?? null, last ? summarizeBreaths(s.breaths).mve : null, s.state.slow));
     if (s.trend.length > TREND_MAX_POINTS) s.trend.splice(0, s.trend.length - TREND_MAX_POINTS);
   };
 
@@ -127,9 +134,11 @@ export function useVentSimulation(inputsRef, windowSec = 10) {
     sim.current.state = fn(sim.current.state);
     setStatus(statusOf());
   };
-  // 設定を変えた時刻に印を付ける（トレンドグラフに縦線で出る）
-  const markEvent = useCallback(() => {
-    sim.current.marks.push(sim.current.state.n * DT);
+  // 設定を変えた時刻に印を付ける（トレンドグラフに縦線で出る）。label があれば、振り返りの履歴にも残す
+  const markEvent = useCallback((label) => {
+    const t = sim.current.state.n * DT;
+    sim.current.marks.push(t);
+    if (label) sim.current.events.push({ t, label });
     setTrendVersion((v) => v + 1);
   }, []);
 
@@ -142,7 +151,8 @@ export function useVentSimulation(inputsRef, windowSec = 10) {
     s.state = r.state;
     s.samples = [];
     s.breaths = [];
-    for (const p of r.points) s.trend.push(trendPoint(p.t, p.vitals, p.ppeak, p.mve));
+    s.events.push({ t: s.state.n * DT - seconds, label: `時間を ${seconds >= 3600 ? `${seconds / 3600} 時間` : `${seconds / 60} 分`}進めた`, passive: true });
+    for (const p of r.points) s.trend.push(trendPoint(p.t, p.vitals, p.ppeak, p.mve, p.slow));
     if (s.trend.length > TREND_MAX_POINTS) s.trend.splice(0, s.trend.length - TREND_MAX_POINTS);
     setBreaths([]);
     setTrendVersion((v) => v + 1);

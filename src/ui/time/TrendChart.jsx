@@ -107,9 +107,9 @@ function draw(canvas, trend, marks, items, rangeSec, tNow) {
   ctx.fillText(timeLabel(tMax), w - right, h - 2);
 }
 
-export default function TrendChart({ api, items = TREND_ITEMS, className }) {
+export default function TrendChart({ api, items = TREND_ITEMS, className, initialRange = '30m' }) {
   const ref = useRef(null);
-  const [range, setRange] = useState('30m');
+  const [range, setRange] = useState(initialRange);
   const { sim, trendVersion, status } = api;
   const minute = Math.floor(status.t / 60);
   useEffect(() => {

@@ -10,7 +10,7 @@ export default function OrdersPanel({ api }) {
   const { bloodGases, orderBloodGas, images, orderImaging, applyToState, markEvent, status } = api;
   const [open, setOpen] = useState(null); // null | 'bga' | 'xray' | 'ct'
   const care = status.care;
-  const act = (fn) => { applyToState(fn); markEvent(); };
+  const act = (fn, label) => { applyToState(fn); markEvent(`処置：${label}`); };
   const count = (kind) => images.filter((r) => r.kind === kind).length;
   const min = (sec) => Math.ceil(sec / 60);
   return (
@@ -33,14 +33,14 @@ export default function OrdersPanel({ api }) {
             <span className="orders-title">処置</span>
             <label className="orders-select">
               鎮静
-              <select value={care.sedation} onChange={(e) => act((s) => setSedation(s, e.target.value))}>
+              <select value={care.sedation} onChange={(e) => act((s) => setSedation(s, e.target.value), `鎮静を「${SEDATION_LEVELS.find((l) => l.id === e.target.value).label}」に`)}>
                 {SEDATION_LEVELS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
               </select>
             </label>
-            <button type="button" onClick={() => act(giveParalytic)}>筋弛緩</button>
-            <button type="button" aria-pressed={care.prone} onClick={() => act((s) => setProne(s, !care.prone))}>{care.prone ? '仰臥位に戻す' : '腹臥位にする'}</button>
-            <button type="button" onClick={() => act(giveBronchodilator)}>気管支拡張薬</button>
-            <button type="button" onClick={() => act(suction)}>吸引</button>
+            <button type="button" onClick={() => act(giveParalytic, '筋弛緩')}>筋弛緩</button>
+            <button type="button" aria-pressed={care.prone} onClick={() => act((s) => setProne(s, !care.prone), care.prone ? '仰臥位に戻す' : '腹臥位にする')}>{care.prone ? '仰臥位に戻す' : '腹臥位にする'}</button>
+            <button type="button" onClick={() => act(giveBronchodilator, '気管支拡張薬')}>気管支拡張薬</button>
+            <button type="button" onClick={() => act(suction, '吸引')}>吸引</button>
           </div>
           <p className="orders-state" aria-live="polite">
             {care.prone ? '腹臥位' : '仰臥位'}（効果 {Math.round(care.proneEffect * 100)} %）
