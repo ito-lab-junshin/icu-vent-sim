@@ -306,3 +306,31 @@ body { margin: 0; }
   .ev8-body, .ev8-monitor { grid-template-columns: minmax(0, 1fr); } .ev8-numerics { height: auto; grid-template-rows: none; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
   .ev8-menu { flex-direction: row; flex-wrap: wrap; } .ev8-controls { flex-direction: column; align-items: stretch; }
 }
+
+/* VV ECMO（特定の機種には似せていない） */
+.ecmo { margin: 0 0.75rem 0.5rem; padding: 0.5rem 0.75rem; background: #171c20; color: #e8ecee; border: 2px solid #3a444b; }
+.ecmo[data-alarm] { border-color: #e5484d; }
+.ecmo-head { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; }
+.ecmo h2 { margin: 0; font-size: 1rem; } .ecmo h4 { margin: 0.5rem 0 0.2rem; font-size: 0.8rem; color: #9aa5ad; font-weight: 600; }
+.ecmo button { font: inherit; color: #e8ecee; background: #262e34; border: 1px solid #3a444b; cursor: pointer; padding: 0.2rem 0.6rem; }
+.ecmo button:focus-visible { outline: 3px solid #4fc3f7; outline-offset: 1px; }
+.ecmo button[aria-pressed="true"] { border-color: #6cb6ff; box-shadow: inset 0 0 0 1px #6cb6ff; }
+.ecmo-start { background: #2f6f8f !important; font-weight: 700; }
+.ecmo-note { font-size: 0.75rem; color: #9aa5ad; margin: 0.4rem 0 0; }
+.ecmo-config { font-size: 0.85rem; color: #c9d0d5; }
+.ecmo-alarm { background: #e5484d; color: #fff; padding: 0 0.5rem; }
+.ecmo-setup, .ecmo-adjust { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; margin-top: 0.4rem; }
+.ecmo-setup-form { flex: 1; min-width: 240px; }
+.ecmo-choice, .ecmo-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.ecmo-row { margin-top: 0.5rem; }
+.ecmo-range { display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; max-width: 360px; }
+.ecmo-diagram { width: 180px; height: auto; flex: none; }
+.ecmo-body { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.4rem; align-items: flex-start; }
+.ecmo-controls { display: flex; flex-direction: column; gap: 4px; }
+.ecmo-stepper { display: grid; grid-template-columns: 6.5rem 2rem 6rem 2rem; align-items: center; gap: 4px; }
+.ecmo-stepper-label { font-size: 0.8rem; color: #9aa5ad; }
+.ecmo-stepper-value { font-size: 1.2rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.ecmo small { font-size: 0.66rem; font-weight: 400; color: #9aa5ad; margin-left: 3px; }
+.ecmo-values { flex: 1; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; min-width: 240px; }
+.ecmo-values div { border: 1px solid #3a444b; padding: 2px 6px; }
+.ecmo-values dt { font-size: 0.7rem; color: #9aa5ad; } .ecmo-values dd { margin: 0; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }

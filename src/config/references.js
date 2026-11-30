@@ -25,6 +25,14 @@ export const REFERENCES = {
     source: 'シナリオの最初の人工呼吸器設定（正常肺 7 mL/kg・14 回/min・PEEP 5・O2 40 %、重症 ARDS 6 mL/kg・22 回/min・PEEP 14・O2 80 %、COPD 増悪 7 mL/kg・12 回/min・PEEP 5・O2 30 %）— 2026-11-18 に伊藤先生が決めたシナリオの初期値（COPD 増悪の O2 は同日に 40 % から 30 % に変更）。ガイドラインの推奨値として表示しない',
   },
   physiologyMechanicalPower: { status: 'model', confirmedBy: null, source: 'メカニカルパワーの簡略式 0.098 × 呼吸回数 × 一回換気量（L）×（PIP − ドライビングプレッシャー ÷ 2）— Gattinoni らの論文（docs/PHASE4.md 8 の I の案。原典では未確認）' },
+  ecmoRecirculationFormula: {
+    status: 'unverified',
+    source: '再循環率の計算式（脱血側 SO2 − SvO2）÷（送血側 SO2 − SvO2）— ECMO の教科書・総説で確認予定（docs/REFERENCES.md）',
+  },
+  ecmoModel: {
+    status: 'model',
+    source: 'VV ECMO のモデル（カニューレで引ける最大の流量、再循環率、スイープガスによる CO2 の除去、人工肺を出た血液の PO2）— 教育用モデルの仮定（src/engine/ecmo.js）',
+  },
   ecmoLungRest: {
     status: 'unverified',
     source: 'ELSO Interim Guidelines for Adult Respiratory Failure (2021) — 原文の表で確認予定',

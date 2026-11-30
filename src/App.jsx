@@ -13,6 +13,7 @@ import TimeControl from './ui/time/TimeControl.jsx';
 import TrendChart from './ui/time/TrendChart.jsx';
 import ScenarioPicker from './ui/scenario/ScenarioPicker.jsx';
 import OrdersPanel from './ui/orders/OrdersPanel.jsx';
+import EcmoConsole from './ui/ecmo/EcmoConsole.jsx';
 import { getScenario, DEFAULT_SCENARIO_ID } from './scenarios/index.js';
 
 // Phase 5：上にシナリオと時間制御、左にベッドサイドモニタ・トレンド・オーダーと処置、右に人工呼吸器（3 機種を切り替え）。
@@ -43,6 +44,7 @@ function Simulator({ layout, pbSettings, setPbSettings, onStartScenario }) {
           {layout === 'evita' && <EvitaScreen settings={pbSettings} setSettings={setPbSettings} />}
         </section>
       </main>
+      <EcmoConsole api={api} />
     </>
   );
 }
@@ -84,7 +86,7 @@ export default function App() {
     <div className="shell">
       <header className="topbar">
         <h1>ICU Vent Sim</h1>
-        <p className="sub">人工呼吸器管理シミュレータ（開発中 Phase 5）</p>
+        <p className="sub">人工呼吸器管理シミュレータ（開発中 Phase 6）</p>
         <a className="dev-link" href="#engine">計算エンジンの確認ページ</a>
         <nav className="layout-switch" aria-label="人工呼吸器レイアウトの切り替え">
           {VENT_LAYOUTS.map((l) => (

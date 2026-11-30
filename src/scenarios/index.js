@@ -67,7 +67,7 @@ export const SCENARIOS = [
     id: 'ards',
     name: '重症 ARDS',
     // 2026-11-18 伊藤先生決定：「人工呼吸器だけでは保てない重症例」とする（VV ECMO まで進むシナリオのため）。非リクルート区画 0.35 は変えない
-    summary: '人工呼吸器だけでは酸素化を保てない重症例。肺の一部が虚脱・浸潤していて、PEEP で開く肺と開かない肺がある。VV ECMO は Phase 6 で作る。',
+    summary: '人工呼吸器だけでは酸素化を保てない重症例。肺の一部が虚脱・浸潤していて、PEEP で開く肺と開かない肺がある。VV ECMO は、画面の下で導入できる。',
     demographics: { sex: 'male', height: 170 },
     patient: {
       rInsp: 12, rExp: 12,

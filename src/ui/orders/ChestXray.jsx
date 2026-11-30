@@ -54,6 +54,17 @@ export default function ChestXray({ findings, id }) {
       ))}
       {/* 気管チューブ */}
       <line x1="100" y1="4" x2="100" y2={top + 22} stroke="#f2f4f5" strokeWidth="2" />
+      {/* VV ECMO のカニューレ（導入後）。右房は縦隔の右寄り（画面の左寄り）。先端の位置は模式的 */}
+      {findings.ecmo && (findings.ecmo.config === 'dl' ? (
+        <path d={`M 84 0 L 88 ${bottom - 30}`} stroke="#f2f4f5" strokeWidth="3.5" fill="none" />
+      ) : (
+        <>
+          <path d={`M 90 210 L 90 ${bottom - 34 + Math.min(40, findings.ecmo.tipDistance)}`} stroke="#f2f4f5" strokeWidth="3.5" fill="none" />
+          {findings.ecmo.config === 'femIJ'
+            ? <path d={`M 84 0 L 88 ${bottom - 40}`} stroke="#f2f4f5" strokeWidth="2.5" fill="none" />
+            : <path d={`M 95 210 L 93 ${bottom - 36}`} stroke="#f2f4f5" strokeWidth="2.5" fill="none" />}
+        </>
+      ))}
       <text x="6" y="14" fill="#c9d0d5" fontSize="9">R</text>
     </svg>
   );

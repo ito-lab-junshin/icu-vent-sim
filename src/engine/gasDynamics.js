@@ -4,7 +4,8 @@
 // gas（患者のパラメータ）= {
 //   shunt シャント率（0〜1）, vdAlvFraction 肺胞死腔率（0〜1）, vdAnat 解剖学的死腔（L）,
 //   hb（g/dL）, vo2 酸素消費量（mL/min）, vco2 二酸化炭素産生量（mL/min）, hco3（mEq/L）,
-//   coBase 心拍出量の基準値（L/min）, hrBase, mapBase, cvpBase
+//   coBase 心拍出量の基準値（L/min）, hrBase, mapBase, cvpBase,
+//   ecmo   VV ECMO の設定（ecmo.js）。なければ ECMO なし
 // }
 // slow（遅い状態）= { pAO2 肺胞気の PO2, paCO2, palvMean 肺胞圧の平均, lastN 最後に進めたステップ番号 }
 //   3 区画の肺（patient.lung）があるときは、さらに { o 開いている割合, pEndInsp 吸気終末の肺胞圧, cEff, shunt, vdAlv } を持つ
@@ -12,6 +13,7 @@ import {
   GAS_CONSTANTS, alveolarPO2, arterialOxygen, etco2FromPaco2, phFromHco3,
 } from './gasExchange.js';
 import { cardiacOutput, heartRate, bloodPressure } from './circulation.js';
+import { ecmoFlowState, arterialOxygenWithEcmo, recirculationFromSaturations } from './ecmo.js';
 import { lungState } from './lungUnits.js';
 import { advanceOpenFraction, RECRUITMENT_DEFAULT } from './recruitment.js';
 import { initialDynamics, effectiveLung, effectiveResistanceScale } from './patientDynamics.js';
@@ -82,7 +84,10 @@ export function alveolarVolume(vte, gas) {
 export function advanceSlowState(slow, { dtSec, alvVolL, palvMean }, gas, fio2) {
   if (!(dtSec > 0)) return { ...slow, palvMean };
   const dtMin = dtSec / 60;
-  const va = alvVolL / dtMin; // L/min
+  const vaLung = alvVolL / dtMin; // 肺の肺胞換気量 L/min
+  // VV ECMO：スイープガスによる CO2 の除去を、肺胞換気量と同じ扱いで足す（CO2 の計算だけ。肺胞気の O2 の入れ替わりは肺の換気で決まる）
+  const sweepVa = gas.ecmo ? ecmoFlowState(gas.ecmo, cardiacOutput(palvMean, gas)).sweepVentilation : 0;
+  const va = vaLung + sweepVa;
   let { paCO2, pAO2 } = slow;
   if (va > 1e-9) {
     const steady = (GAS_CONSTANTS.co2Factor * gas.vco2) / va;
@@ -93,9 +98,9 @@ export function advanceSlowState(slow, { dtSec, alvVolL, palvMean }, gas, fio2) 
   }
   paCO2 = Math.min(PACO2_MAX, paCO2);
 
-  if (va > 1e-9) {
+  if (vaLung > 1e-9) {
     const target = Math.max(PAO2_MIN, alveolarPO2(fio2Of(fio2), paCO2));
-    pAO2 = target + (pAO2 - target) * Math.exp(-dtMin / (LUNG_GAS_VOLUME / va));
+    pAO2 = target + (pAO2 - target) * Math.exp(-dtMin / (LUNG_GAS_VOLUME / vaLung));
   } else {
     // 換気が止まっている間は、酸素消費の分だけ肺胞気の酸素が減る
     const fall = (gas.vo2 / (LUNG_GAS_VOLUME * 1000)) * (GAS_CONSTANTS.pAtm - GAS_CONSTANTS.pH2O) * dtMin;
@@ -114,7 +119,10 @@ export function steadySlowState(vaLpm, gas, fio2) {
 export function deriveVitals(slow, baseGas) {
   const gas = effectiveGas(baseGas, slow); // 3 区画の肺があるときは、いまのシャント率と肺胞死腔率を使う
   const co = cardiacOutput(slow.palvMean, gas);
-  const ox = arterialOxygen({ pAO2: slow.pAO2, shunt: gas.shunt, hb: gas.hb, vo2: gas.vo2, co });
+  // VV ECMO があるときは、酸素化された血液が静脈側に戻る分を入れて計算する
+  const flowState = gas.ecmo ? ecmoFlowState(gas.ecmo, co) : null;
+  const oxInput = { pAO2: slow.pAO2, shunt: gas.shunt, hb: gas.hb, vo2: gas.vo2, co };
+  const ox = flowState ? arterialOxygenWithEcmo(oxInput, gas.ecmo, flowState) : arterialOxygen(oxInput);
   const hr = heartRate(ox.sao2, slow.paCO2, gas);
   const bp = bloodPressure(co, hr, slow.palvMean, gas);
   return {
@@ -133,5 +141,10 @@ export function deriveVitals(slow, baseGas) {
     co,
     hr,
     ...bp,
+    // VV ECMO の値（なければ null）。recirculationBySat は、酸素飽和度から計算式で求めた再循環率
+    ecmo: flowState ? {
+      ...flowState, sPre: ox.sPre, sPost: ox.sPost,
+      recirculationBySat: recirculationFromSaturations(ox.sPre, ox.sPost, ox.svo2),
+    } : null,
   };
 }

@@ -27,6 +27,8 @@ export function imagingFindings(slow, patient, imaging = {}) {
     hyperinflation: Math.min(1, (imaging.hyperinflationBase ?? 0) + 0.5 * overdistension(slow.pEndInsp)),
     dependentShare: 1 - proneEffect,
     prone: Boolean(slow.care?.prone),
+    // VV ECMO のカニューレ（導入後は X 線に位置を描く）
+    ecmo: imaging.ecmo ? { config: imaging.ecmo.config, tipDistance: imaging.ecmo.tipDistance, dlAligned: imaging.ecmo.dlAligned } : null,
   };
 }
 

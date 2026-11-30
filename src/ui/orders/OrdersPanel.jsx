@@ -51,7 +51,7 @@ export default function OrdersPanel({ api }) {
           </p>
         </>
       )}
-      <p className="orders-note">処置の効果の大きさと時間は仮の値。VV ECMO は Phase 6 で作成</p>
+      <p className="orders-note">処置の効果の大きさと時間は仮の値。VV ECMO は、画面の下で導入できます</p>
       {open === 'bga' && bloodGases.length > 0 && <BloodGasResult results={bloodGases} onClose={() => setOpen(null)} />}
       {(open === 'xray' || open === 'ct') && count(open) > 0 && <ImagingResult kind={open} results={images} onClose={() => setOpen(null)} />}
     </div>
