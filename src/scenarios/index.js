@@ -10,6 +10,8 @@
 //   effort                                   自発呼吸（null は深い鎮静）
 //   initialSettings { vtPerKg, f, peep, o2 } 最初の人工呼吸器設定。VT は予測体重あたりの mL。そのほかは画面の初期値のまま
 //   conditions                               画面に出す患者の状態（例：昇圧薬を使用中）。薬の名前や用量は出さない
+//   patient.dynamics                         肺損傷・病態の経過・処置・呼吸ドライブ・腎臓の代償（patientDynamics.js）。Phase 4B
+//   imaging                                  画像の模式図に使う値（imaging.js）
 // }
 import { RECRUITMENT_DEFAULT } from '../engine/recruitment.js';
 import { predictedBodyWeight } from '../engine/patient.js';
@@ -23,6 +25,28 @@ const lung = (cFullMl, fNormal, fRecruitable, fNon, o0, vdAlvBase) => ({
   cFull: cFullMl / 1000, fNormal, fRecruitable, fNon, o0, vdAlvBase, shuntBase: SHUNT_BASE, recruitment: RECRUITMENT_DEFAULT,
 });
 
+// model: Phase 4B の値（どれも仮の値。伊藤先生の確認待ち）
+//   drive：鎮静が浅く、pH が phRef、SpO2 が 90 % 以上のときの自発呼吸。正常肺と重症 ARDS は深い鎮静で始めるので、最初は自発呼吸なし。
+//          COPD 増悪は、最初の状態（pH 7.44 前後）で Pmus 5 cmH2O・18 回/min になるように phRef を 7.44 とした
+//   renal：PaCO2 が paco2Ref のまま続いたときに落ち着く HCO3。COPD 増悪は、慢性的に PaCO2 が高い状態（63 mmHg で HCO3 32）を基準にした
+//   course：重症 ARDS は、非リクルート区画の半分が、時定数 7 日でリクルート可能区画に変わっていく
+//   bronchoResponse：気管支拡張薬で気道抵抗が下がる割合。secretionRatePerHour：分泌物がたまる速さ
+const DYNAMICS = {
+  normal: {
+    drive: { pmusBase: 5, rateBase: 16, tiEffort: 0.8, phRef: 7.4 }, renal: { hco3Ref: 24, paco2Ref: 40 }, course: null,
+    care: { sedation: 'deep', prone: false }, bronchoResponse: 0.05, secretionRatePerHour: 0.05,
+  },
+  ards: {
+    drive: { pmusBase: 5, rateBase: 20, tiEffort: 0.8, phRef: 7.4 }, renal: { hco3Ref: 22, paco2Ref: 40 },
+    course: { resolveShare: 0.5, resolveTauHours: 168 },
+    care: { sedation: 'deep', prone: false }, bronchoResponse: 0.05, secretionRatePerHour: 0.1,
+  },
+  copd: {
+    drive: { pmusBase: 5, rateBase: 18, tiEffort: 0.8, phRef: 7.44 }, renal: { hco3Ref: 32, paco2Ref: 63 }, course: null,
+    care: { sedation: 'light', prone: false }, bronchoResponse: 0.4, secretionRatePerHour: 0.15,
+  },
+};
+
 export const SCENARIOS = [
   {
     id: 'normal',
@@ -35,6 +59,7 @@ export const SCENARIOS = [
       gas: { ...COMMON_GAS, hb: 13, vo2: 250, vco2: 200, hco3: 24, coBase: 5.0 },
     },
     effort: null,
+    imaging: { hyperinflationBase: 0 },
     initialSettings: { vtPerKg: 7, f: 14, peep: 5, o2: 40 },
   },
   {
@@ -53,6 +78,7 @@ export const SCENARIOS = [
     },
     conditions: ['昇圧薬を使用中'],
     effort: null,
+    imaging: { hyperinflationBase: 0 },
     initialSettings: { vtPerKg: 6, f: 22, peep: 14, o2: 80 },
   },
   {
@@ -67,6 +93,7 @@ export const SCENARIOS = [
     },
     // model: 自発呼吸の大きさ・回数・吸気努力の時間は仮の値（呼吸ドライブは 4B で作る）
     effort: { pmusMax: 5, rate: 18, tiEffort: 0.8 },
+    imaging: { hyperinflationBase: 0.5 }, // model: COPD では、もともと肺が過膨張している
     initialSettings: { vtPerKg: 7, f: 12, peep: 5, o2: 30 }, // O2 は 2026-11-18 に 40 % から 30 % に変更（伊藤先生決定）
   },
 ];
@@ -79,6 +106,8 @@ export function initialVentSettings(scenario) {
   const { vtPerKg, f, peep, o2 } = scenario.initialSettings;
   return { sex, height, vt: pbw * vtPerKg, f, peep, o2 };
 }
+
+for (const s of SCENARIOS) s.patient.dynamics = DYNAMICS[s.id];
 
 export const DEFAULT_SCENARIO_ID = 'normal';
 export function getScenario(id) {

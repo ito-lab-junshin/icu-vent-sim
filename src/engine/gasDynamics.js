@@ -14,6 +14,7 @@ import {
 import { cardiacOutput, heartRate, bloodPressure } from './circulation.js';
 import { lungState } from './lungUnits.js';
 import { advanceOpenFraction, RECRUITMENT_DEFAULT } from './recruitment.js';
+import { initialDynamics, effectiveLung, effectiveResistanceScale } from './patientDynamics.js';
 
 // model: 体内の CO2 の貯蔵の大きさ 50 mL/mmHg（2026-11-17 伊藤先生決定：値は変えず model のまま）。
 //        換気が止まると PaCO2 は 1 分あたり 二酸化炭素産生量 ÷ 50 = 4 mmHg 上がる。
@@ -34,7 +35,7 @@ export const APNEA_ADVANCE = 10;
 
 const fio2Of = (fio2) => fio2 ?? 0.21;
 
-export function initialSlowState(gas, settings, baselinePressure, n = 0, lung = null) {
+export function initialSlowState(gas, settings, baselinePressure, n = 0, lung = null, patient = null) {
   const slow = {
     paCO2: PACO2_INITIAL,
     pAO2: Math.max(PAO2_MIN, alveolarPO2(fio2Of(settings.fio2), PACO2_INITIAL)),
@@ -42,11 +43,16 @@ export function initialSlowState(gas, settings, baselinePressure, n = 0, lung = 
     lastN: n,
   };
   if (!lung) return slow;
-  return { ...slow, o: lung.o0, pEndInsp: baselinePressure, ...lungState(lung, lung.o0, baselinePressure) };
+  // 肺損傷・処置・呼吸ドライブなど（patient.dynamics があるときだけ）
+  const dyn = patient?.dynamics ? initialDynamics(patient) : {};
+  const withDyn = { ...slow, ...dyn, o: lung.o0, pEndInsp: baselinePressure };
+  return { ...withDyn, ...lungState(effectiveLung(lung, withDyn, patient?.dynamics), lung.o0, baselinePressure) };
 }
 
 // 3 区画の肺の状態を dtSec 秒進める：開いている割合 o を進め、コンプライアンス・シャント率・肺胞死腔率を求め直す
-export function advanceLungState(slow, { pEndInsp, pEndExp, dtSec }, lung) {
+// dynamics（patient.dynamics）があるときは、肺損傷・病態の経過・腹臥位の効果を入れた肺で計算する
+export function advanceLungState(slow, { pEndInsp, pEndExp, dtSec }, baseLung, dynamics = null) {
+  const lung = effectiveLung(baseLung, slow, dynamics);
   const o = advanceOpenFraction(slow.o, { pEndInsp, pEndExp }, dtSec, lung.recruitment ?? RECRUITMENT_DEFAULT);
   return { ...slow, o, pEndInsp, ...lungState(lung, o, pEndInsp) };
 }
@@ -54,11 +60,12 @@ export function advanceLungState(slow, { pEndInsp, pEndExp, dtSec }, lung) {
 // 3 区画の肺があるとき、いまの肺の状態（コンプライアンス、シャント率、肺胞死腔率）を入れた患者のパラメータを返す
 export function effectivePatient(patient, slow) {
   if (!patient.lung || !slow || slow.cEff == null) return patient;
-  return { ...patient, c: slow.cEff, gas: effectiveGas(patient.gas, slow) };
+  const k = effectiveResistanceScale(slow, patient.dynamics); // 分泌物と気管支拡張薬
+  return { ...patient, c: slow.cEff, rInsp: patient.rInsp * k, rExp: patient.rExp * k, gas: effectiveGas(patient.gas, slow) };
 }
 export function effectiveGas(gas, slow) {
   if (!gas || !slow || slow.shunt == null) return gas;
-  return { ...gas, shunt: slow.shunt, vdAlvFraction: slow.vdAlv };
+  return { ...gas, shunt: slow.shunt, vdAlvFraction: slow.vdAlv, hco3: slow.hco3 ?? gas.hco3 };
 }
 
 // 1 呼吸で肺胞に届いた量（L）：（VTe − 解剖学的死腔）×（1 − 肺胞死腔率）

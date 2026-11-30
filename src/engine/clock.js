@@ -3,6 +3,7 @@ import { DT } from './units.js';
 import { step } from './simulator.js';
 import { advanceSlowState, advanceLungState, effectivePatient, alveolarVolume, initialSlowState, deriveVitals } from './gasDynamics.js';
 import { MODES } from './simulator.js';
+import { advanceDynamics } from './patientDynamics.js';
 
 // 倍速。エンジンを 1 フレームに何ステップも進めるだけで、計算は実時間と同じ
 export const SPEEDS = [1, 10, 60];
@@ -19,8 +20,8 @@ export const JUMPS = [
 //      （設定を変えた直後の、前の設定の呼吸を数えないため。速い変化であるリクルートもこの間に進む）、
 //      そのあと 30 秒以上（3 呼吸以上、長くても 120 秒）で 1 分あたりの換気を測る。この時間も、進める時間に含める。
 //   2. 残りは、遅い状態だけを 60 秒刻みで進める。
-//   3. 3 区画の肺では、途中でコンプライアンスや死腔が変わる。2 % 以上変わったとき、または 10 分たったときに、
-//      呼吸メカニクスを短く（15 秒待って、15 秒以上・2 呼吸以上）測り直す
+//   3. 3 区画の肺では、途中でコンプライアンス・死腔・気道抵抗・自発呼吸が変わる。どれかが 2 % 以上変わったとき、
+//      または 30 分たったときに、呼吸メカニクスを短く（15 秒待って、15 秒以上・2 呼吸以上）測り直す
 export const PROBE_WARMUP_SEC = 60;
 export const PROBE_MIN_SEC = 30;
 export const PROBE_MAX_SEC = 120;
@@ -30,7 +31,7 @@ export const REPROBE_MIN_SEC = 15;
 export const REPROBE_MIN_BREATHS = 2;
 export const REPROBE_MAX_SEC = 60;
 export const REPROBE_CHANGE = 0.02;
-export const REPROBE_INTERVAL_SEC = 600;
+export const REPROBE_INTERVAL_SEC = 1800;
 // 時間経過ボタンで遅い状態を進める刻み（秒）。トレンドの記録の間隔でもある
 export const JUMP_STEP_SEC = 60;
 
@@ -42,7 +43,7 @@ function summarizeVentilation(breaths, state, settings) {
   if (breaths.length === 0) {
     // 呼吸が 1 回も終わらない（無呼吸）
     const p = baselineOf(state, settings);
-    return { vtes: [], vaLpm: 0, mve: 0, rr: 0, ppeak: null, palvMean: p, pEndInsp: p, pEndExp: p, breaths: 0 };
+    return { vtes: [], vaLpm: 0, mve: 0, rr: 0, ppeak: null, pip: p, vt: 0, palvMean: p, pEndInsp: p, pEndExp: p, breaths: 0 };
   }
   const duration = breaths.reduce((a, b) => a + b.ttot, 0);
   const perMin = (x) => (x / duration) * 60;
@@ -52,6 +53,8 @@ function summarizeVentilation(breaths, state, settings) {
     mve: perMin(breaths.reduce((a, b) => a + b.vte, 0)),
     rr: perMin(breaths.length),
     ppeak: breaths.at(-1).pip,
+    pip: mean('pip'),
+    vt: mean('vti'),
     palvMean: mean('palvMean'),
     pEndInsp: mean('palvEndInsp'),
     pEndExp: mean('palvEndExp'),
@@ -70,7 +73,7 @@ export function measureVentilation(state, patient, settings, deviceId, effort, t
   const maxSec = timing.maxSec ?? PROBE_MAX_SEC;
   const minBreaths = timing.minBreaths ?? PROBE_MIN_BREATHS;
   const now = effectivePatient(patient, state.slow);
-  const mechanics = { ...now, gas: undefined, lung: undefined };
+  const mechanics = { ...now, gas: undefined, lung: undefined, dynamics: undefined };
   let s = clearRequests(state);
   for (let i = 0; i < Math.round(warmup / DT); i += 1) s = step(s, mechanics, settings, deviceId, effort).state;
   const breaths = [];
@@ -90,6 +93,7 @@ export function measureVentilation(state, patient, settings, deviceId, effort, t
 // 返り値：{ state, points, ventilation }。points は 1 分ごとの記録（トレンド用）
 export function jump(state, patient, settings, deviceId, effort, seconds) {
   const lung = patient.lung ?? null;
+  const dyn = lung ? patient.dynamics ?? null : null;
   const t0 = state.n * DT;
   const totalSteps = Math.round(seconds / DT);
   const recordEvery = Math.round(JUMP_STEP_SEC / DT);
@@ -123,10 +127,16 @@ export function jump(state, patient, settings, deviceId, effort, seconds) {
 
   // 2. 残り：遅い状態だけを大きな刻みで進める
   if (done < totalSteps) {
-    let slow = s.slow ?? initialSlowState(patient.gas, settings, baselineOf(s, settings), s.n, lung);
+    let slow = s.slow ?? initialSlowState(patient.gas, settings, baselineOf(s, settings), s.n, lung, patient);
     let mech = s; // 呼吸メカニクスの状態（測り直すたびに、その時点の肺の状態で落ち着いたものにする）
+    // 呼吸メカニクスを左右する値。どれかが大きく変わったら測り直す
+    const signature = (sl) => {
+      const p = effectivePatient(patient, sl);
+      return [sl.cEff, sl.vdAlv + 1, p.rInsp, p.rExp, (sl.effort?.pmusMax ?? 0) + 1, (sl.effort?.rate ?? 0) + 1];
+    };
+    const differs = (a, b) => a.some((x, i) => Math.abs(x - b[i]) / Math.abs(b[i]) > REPROBE_CHANGE);
     let probedC = slow.cEff;
-    let probedVd = slow.vdAlv;
+    let probed = lung ? signature(slow) : null;
     let sinceProbe = 0;
     while (done < totalSteps) {
       const stepN = Math.min(recordEvery - (done % recordEvery), totalSteps - done);
@@ -134,13 +144,18 @@ export function jump(state, patient, settings, deviceId, effort, seconds) {
       const gasNow = effectivePatient(patient, slow).gas;
       const va = alveolarVentilationOf(v, gasNow);
       slow = advanceSlowState(slow, { dtSec, alvVolL: va * (dtSec / 60), palvMean: v.palvMean }, gasNow, settings.fio2);
-      if (lung) slow = advanceLungState(slow, { pEndInsp: v.pEndInsp, pEndExp: v.pEndExp, dtSec }, lung);
+      if (dyn) {
+        slow = advanceDynamics(slow, {
+          dtSec, rr: v.rr, vt: v.vt, pip: v.pip, pEndInsp: v.pEndInsp, pEndExp: v.pEndExp, fio2: settings.fio2, vitals: deriveVitals(slow, patient.gas),
+        }, patient);
+      }
+      if (lung) slow = advanceLungState(slow, { pEndInsp: v.pEndInsp, pEndExp: v.pEndExp, dtSec }, lung, dyn);
       done += stepN;
       sinceProbe += dtSec;
       s = { ...s, slow };
       if (done % recordEvery === 0) record(v);
       // 3. 肺の状態が変わったら、呼吸メカニクスを測り直す
-      const changed = lung && (Math.abs(slow.cEff - probedC) / probedC > REPROBE_CHANGE || Math.abs(slow.vdAlv - probedVd) > REPROBE_CHANGE);
+      const changed = lung && differs(signature(slow), probed);
       if (lung && done < totalSteps && (changed || sinceProbe >= REPROBE_INTERVAL_SEC)) {
         // コンプライアンスが変わったぶん、肺胞圧がつながるように容量を合わせ直してから測る
         const k = slow.cEff / probedC;
@@ -151,7 +166,7 @@ export function jump(state, patient, settings, deviceId, effort, seconds) {
         mech = m.state;
         v = m;
         probedC = slow.cEff;
-        probedVd = slow.vdAlv;
+        probed = signature(slow);
         sinceProbe = 0;
       }
     }

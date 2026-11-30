@@ -12,7 +12,8 @@ import { pmusAt } from './patientEffort.js';
 import { alveolarPressure, flowAtPressure, pawAtFlow, stepPressureControlled, stepFlowControlled } from './lungMechanics.js';
 import { resolveDeviceLimits } from './deviceRules.js';
 import { newBreath, accumulate, finalizeBreath } from './breathMetrics.js';
-import { initialSlowState, advanceSlowState, advanceLungState, effectivePatient, alveolarVolume, APNEA_ADVANCE } from './gasDynamics.js';
+import { initialSlowState, advanceSlowState, advanceLungState, effectivePatient, alveolarVolume, deriveVitals, APNEA_ADVANCE } from './gasDynamics.js';
+import { advanceDynamics } from './patientDynamics.js';
 import { toSteps } from './units.js';
 import { vcAc } from './modes/vcAc.js';
 import { pcAc } from './modes/pcAc.js';
@@ -39,7 +40,7 @@ export function createState(patient, settings, deviceId) {
   const limits = resolveDeviceLimits(deviceId, settings);
   const base = mode.baselinePressure(settings);
   if (patient.lung && !patient.gas) throw new Error('patient.lung を使うときは patient.gas も必要');
-  const slow = patient.gas ? initialSlowState(patient.gas, settings, base, 0, patient.lung ?? null) : null;
+  const slow = patient.gas ? initialSlowState(patient.gas, settings, base, 0, patient.lung ?? null, patient) : null;
   return {
     n: 0,                 // ステップ番号。時刻 t = n × DT
     v: base * effectivePatient(patient, slow).c,  // 機能的残気量からの容量の増分
@@ -156,16 +157,29 @@ export function step(prev, basePatient, settings, deviceId, effort = null) {
   // 呼吸が長く止まっているとき（無呼吸）は、換気 0 として一定の間隔で進める
   if (patient.gas) {
     const lung = basePatient.lung ?? null;
-    let slow = s.slow ?? initialSlowState(basePatient.gas, settings, mode.baselinePressure(settings), s.n, lung);
+    const dyn = lung ? basePatient.dynamics ?? null : null;
+    let slow = s.slow ?? initialSlowState(basePatient.gas, settings, mode.baselinePressure(settings), s.n, lung, basePatient);
     const cBefore = effectivePatient(basePatient, slow).c;
     const dtSec = (s.n - slow.lastN) * DT;
     if (completed) {
       slow = advanceSlowState(slow, { dtSec, alvVolL: alveolarVolume(completed.vte, patient.gas), palvMean: completed.palvMean }, patient.gas, settings.fio2);
-      if (lung) slow = advanceLungState(slow, { pEndInsp: completed.palvEndInsp, pEndExp: completed.palvEndExp, dtSec }, lung);
+      if (dyn) {
+        slow = advanceDynamics(slow, {
+          dtSec, rr: 60 / completed.ttot, vt: completed.vti, pip: completed.pip,
+          pEndInsp: completed.palvEndInsp, pEndExp: completed.palvEndExp, fio2: settings.fio2, vitals: deriveVitals(slow, basePatient.gas),
+        }, basePatient);
+      }
+      if (lung) slow = advanceLungState(slow, { pEndInsp: completed.palvEndInsp, pEndExp: completed.palvEndExp, dtSec }, lung, dyn);
       slow = { ...slow, lastN: s.n };
     } else if (s.n - slow.lastN >= toSteps(APNEA_ADVANCE)) {
       slow = advanceSlowState(slow, { dtSec, alvVolL: 0, palvMean: slow.palvMean }, patient.gas, settings.fio2);
-      if (lung) slow = advanceLungState(slow, { pEndInsp: s.v / cBefore, pEndExp: s.v / cBefore, dtSec }, lung);
+      if (dyn) {
+        slow = advanceDynamics(slow, {
+          dtSec, rr: 0, vt: 0, pip: s.v / cBefore, pEndInsp: s.v / cBefore, pEndExp: s.v / cBefore, fio2: settings.fio2,
+          vitals: deriveVitals(slow, basePatient.gas),
+        }, basePatient);
+      }
+      if (lung) slow = advanceLungState(slow, { pEndInsp: s.v / cBefore, pEndExp: s.v / cBefore, dtSec }, lung, dyn);
       slow = { ...slow, lastN: s.n };
     }
     s = { ...s, slow };
@@ -182,7 +196,9 @@ export function step(prev, basePatient, settings, deviceId, effort = null) {
   // 2. いまの相で 1 ステップ積分する
   const t0 = s.n * DT;
   const t1 = (s.n + 1) * DT;
-  const pmusOfT = (tt) => pmusAt(tt, effort);
+  // 呼吸ドライブ（patient.dynamics）があるときは、いまの状態から決まる自発呼吸を使う
+  const effortNow = s.slow && s.slow.effort !== undefined ? s.slow.effort : effort;
+  const pmusOfT = (tt) => pmusAt(tt, effortNow);
   const pmus1 = pmusOfT(t1);
   const tau0 = s.phaseSteps * DT;
   const holding = s.phase === 'inspHold' || s.phase === 'expHold';

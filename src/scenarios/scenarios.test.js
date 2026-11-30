@@ -4,6 +4,7 @@ import { initialPbSettings } from '../ui/vent/pb980/scenarioSettings.js';
 import { toEngineSettings } from '../ui/vent/pb980/settingsMap.js';
 import { createState, run } from '../engine/simulator.js';
 import { requestExpHold } from '../engine/maneuvers.js';
+import { giveParalytic } from '../engine/treatments.js';
 import { jump } from '../engine/clock.js';
 import { deriveVitals } from '../engine/gasDynamics.js';
 import { relErr } from '../engine/testHelpers.js';
@@ -82,8 +83,10 @@ describe('シナリオ（Phase 4A）', () => {
     let previous = start;
     for (let i = 0; i < 12; i += 1) { // 30 分ずつ 6 時間
       s = jump(s, sc.patient, vc({ peep: 3 }), 'pb980', sc.effort, 1800).state;
-      // 下げ止まったあと（吸気のたびに少し開く分とつり合ったあと）は、ごく小さく揺れるだけになる
-      expect(s.slow.o).toBeLessThanOrEqual(previous + 1e-3);
+      // はじめの 1 時間半は単調に下がる。下げ止まったあと（吸気のたびに少し開く分とつり合ったあと）は、
+      // 肺の状態（分泌物、肺損傷）がゆっくり変わるのに合わせて、小さく動く
+      if (i < 3) expect(s.slow.o).toBeLessThanOrEqual(previous + 1e-3);
+      else expect(Math.abs(s.slow.o - previous)).toBeLessThan(0.03);
       previous = s.slow.o;
     }
     expect(s.slow.o).toBeLessThan(start - 0.2);
@@ -94,7 +97,7 @@ describe('シナリオ（Phase 4A）', () => {
   it('No.13 COPD シナリオで呼吸回数を上げると、auto-PEEP が増える（呼気ホールドで測る）', () => {
     const autoPeep = (rr) => {
       const { sc, state } = begin('copd', vc({ rr }));
-      const settled = run(state, sc.patient, vc({ rr }), 'pb980', null, 120).state; // 測るときは自発呼吸なし
+      const settled = run(giveParalytic(state), sc.patient, vc({ rr }), 'pb980', null, 120).state; // 測るときは自発呼吸なし（筋弛緩）
       return run(requestExpHold(settled, 1), sc.patient, vc({ rr }), 'pb980', null, 15).breaths.find((b) => b.autoPeep != null).autoPeep;
     };
     const slow = autoPeep(12);

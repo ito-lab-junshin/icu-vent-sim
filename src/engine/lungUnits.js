@@ -11,6 +11,7 @@
 //   shuntBase      区画によらないシャント率（解剖学的シャントなど）
 //   vdAlvBase      過膨張がないときの肺胞死腔率
 //   recruitment    リクルートの値（recruitment.js）
+//   perfusionWeight  虚脱・浸潤した肺への血流の係数（なければ既定値。腹臥位の効果で変わる）
 // }
 // 呼吸メカニクスは Phase 1 の 1 区画の式のまま使い、ここで求めたコンプライアンスを 1 呼吸ごとに渡す（docs/PHASE4.md 8 の B）。
 
@@ -43,7 +44,7 @@ export function effectiveCompliance(lung, o, pEndInsp) {
 }
 
 // シャント率 = 区画によらない分 +（非リクルート区画 + リクルート可能区画 ×（1 − o））× 血流の配分の係数
-export function shuntFraction(lung, o, weight = PERFUSION_WEIGHT_COLLAPSED) {
+export function shuntFraction(lung, o, weight = lung.perfusionWeight ?? PERFUSION_WEIGHT_COLLAPSED) {
   return Math.min(SHUNT_MAX, (lung.shuntBase ?? 0) + (lung.fNon + lung.fRecruitable * (1 - o)) * weight);
 }
 
