@@ -28,7 +28,8 @@ export const LUNG_GAS_VOLUME = 2.5;
 // model: 計算が壊れないようにする上限と下限
 export const PACO2_MAX = 150;
 export const PAO2_MIN = 10;
-// model: 最初の PaCO2 は 40 mmHg とする（その後、いまの換気に合った値へ近づく）
+// model: 最初の PaCO2 は 40 mmHg とする（その後、いまの換気に合った値へ近づく）。
+//        患者のパラメータに gas.paco2Initial があれば、その値から始める（慢性的に PaCO2 が高い患者）
 export const PACO2_INITIAL = 40;
 // model: 呼吸が 10 秒以上終わらないとき（無呼吸）は、換気 0 として 10 秒ごとに遅い状態を進める
 export const APNEA_ADVANCE = 10;
@@ -36,9 +37,10 @@ export const APNEA_ADVANCE = 10;
 const fio2Of = (fio2) => fio2 ?? 0.21;
 
 export function initialSlowState(gas, settings, baselinePressure, n = 0, lung = null, patient = null) {
+  const paCO2 = gas.paco2Initial ?? PACO2_INITIAL;
   const slow = {
-    paCO2: PACO2_INITIAL,
-    pAO2: Math.max(PAO2_MIN, alveolarPO2(fio2Of(settings.fio2), PACO2_INITIAL)),
+    paCO2,
+    pAO2: Math.max(PAO2_MIN, alveolarPO2(fio2Of(settings.fio2), paCO2)),
     palvMean: baselinePressure,
     lastN: n,
   };

@@ -31,7 +31,8 @@ export function initialDynamics(patient) {
     bronchoEffect: 0,
     secretions: 0,
     // 最初の自発呼吸：pH が基準、SpO2 が十分なときの値
-    effort: effortFromDrive(d.drive, { ph: d.drive?.phRef, spo2: 1, sedation: care.sedation, paralyzed: false }),
+    // drive がないときは undefined（エンジンに渡された自発呼吸をそのまま使う）
+    effort: d.drive ? effortFromDrive(d.drive, { ph: d.drive.phRef, spo2: 1, sedation: care.sedation, paralyzed: false }) : undefined,
   };
 }
 
@@ -82,8 +83,12 @@ export function advanceDynamics(slow, obs, patient) {
     injuryRatePerHour: rate,
     mechanicalPower: power,
   };
-  next.effort = effortFromDrive(d.drive, {
-    ph: obs.vitals.ph, spo2: obs.vitals.spO2, sedation: next.care.sedation, paralyzed: next.paralysisLeft > 0,
-  });
+  if (d.drive) {
+    next.effort = effortFromDrive(d.drive, {
+      ph: obs.vitals.ph, spo2: obs.vitals.spO2, sedation: next.care.sedation, paralyzed: next.paralysisLeft > 0,
+    });
+  } else {
+    next.effort = next.paralysisLeft > 0 ? null : undefined; // 筋弛緩中だけ自発呼吸なし
+  }
   return next;
 }

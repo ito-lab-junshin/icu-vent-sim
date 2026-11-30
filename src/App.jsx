@@ -13,7 +13,7 @@ import ScenarioPicker from './ui/scenario/ScenarioPicker.jsx';
 import OrdersPanel from './ui/orders/OrdersPanel.jsx';
 import { getScenario, DEFAULT_SCENARIO_ID } from './scenarios/index.js';
 
-// Phase 4A：上にシナリオと時間制御、左にベッドサイドモニタ・トレンド・オーダー、右に人工呼吸器（PB980 風）。
+// Phase 4B：上にシナリオと時間制御、左にベッドサイドモニタ・トレンド・オーダーと処置、右に人工呼吸器（PB980 風）。
 // Hamilton 風と Evita 風は Phase 5。計算エンジンの確認用ページは URL の #engine。
 
 const FOOT = '教育用シミュレータです。実在する機器のメーカーとは関係がなく、臨床判断に用いないでください。';
@@ -86,7 +86,7 @@ export default function App() {
     <div className="shell">
       <header className="topbar">
         <h1>ICU Vent Sim</h1>
-        <p className="sub">人工呼吸器管理シミュレータ（開発中 Phase 4A）</p>
+        <p className="sub">人工呼吸器管理シミュレータ（開発中 Phase 4B）</p>
         <a className="dev-link" href="#engine">計算エンジンの確認ページ</a>
         <nav className="layout-switch" aria-label="人工呼吸器レイアウトの切り替え">
           {VENT_LAYOUTS.map((l) => (

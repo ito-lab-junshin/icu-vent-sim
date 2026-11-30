@@ -141,8 +141,8 @@ body { margin: 0; }
 
 /* ベッドサイドモニタ（特定の機種には似せていない） */
 .mon-body { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 4px; }
-.mon-canvas { display: block; width: 100%; height: 250px; }
-.mon-values { margin: 0; display: grid; grid-template-rows: repeat(5, 1fr); height: 250px; }
+.mon-canvas { display: block; width: 100%; height: 225px; }
+.mon-values { margin: 0; display: grid; grid-template-rows: repeat(5, 1fr); height: 225px; }
 .mon-value { padding: 0 4px; border-bottom: 1px solid #1c2227; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 .mon-value dt { font-size: 0.68rem; display: flex; justify-content: space-between; }
 .mon-unit { opacity: 0.75; }
@@ -163,7 +163,7 @@ body { margin: 0; }
 .trend-range { display: flex; gap: 2px; }
 .trend-range button { font: inherit; padding: 0 0.4rem; border: 1px solid #3a444b; background: #12171b; color: #e8ecee; cursor: pointer; }
 .trend-range button[aria-pressed="true"] { border-color: #6cb6ff; box-shadow: inset 0 0 0 1px #6cb6ff; }
-.trend-canvas { display: block; width: 100%; height: 210px; }
+.trend-canvas { display: block; width: 100%; height: 112px; }
 .trend-canvas-tall { height: 380px; }
 .orders-note { margin: 4px 0 0; font-size: 0.72rem; color: #9aa5ad; }
 @media (max-width: 800px) { .mon-canvas, .mon-values { height: 240px; } }
@@ -176,9 +176,18 @@ body { margin: 0; }
 .scenario-note { color: #5a6266; }
 .scenario-condition { margin: 0 0.4rem; padding: 0 0.4rem; border: 1px solid var(--ink); font-weight: 600; }
 .orders { margin-top: 4px; font-size: 0.8rem; }
-.orders-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.orders-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: 3px; }
+.orders-select { display: flex; align-items: center; gap: 3px; }
+.orders-select select { font: inherit; background: #262e34; color: #e8ecee; border: 1px solid #3a444b; }
+.orders button[aria-pressed="true"] { border-color: #6cb6ff; box-shadow: inset 0 0 0 1px #6cb6ff; }
+.orders-state { margin: 3px 0 0; font-size: 0.7rem; color: #c9d0d5; min-height: 3.3em; }
+.img-row { display: flex; gap: 8px; margin-top: 4px; }
+.img-panel { margin: 0; flex: 1; min-width: 0; }
+.img-panel figcaption { font-size: 0.75rem; color: #9aa5ad; }
+.img-svg { display: block; width: 100%; height: auto; max-height: 300px; }
+.img-values { margin: 2px 0 0; font-size: 0.72rem; color: #c9d0d5; }
 .orders-title { color: #9aa5ad; }
-.orders button, .bga button { font: inherit; padding: 0.15rem 0.5rem; border: 1px solid #3a444b; background: #262e34; color: #e8ecee; cursor: pointer; }
+.orders button, .bga button { font: inherit; padding: 0.1rem 0.35rem; border: 1px solid #3a444b; background: #262e34; color: #e8ecee; cursor: pointer; }
 .orders button:disabled { color: #6b757c; cursor: default; }
 .orders button:focus-visible, .bga button:focus-visible { outline: 3px solid #4fc3f7; outline-offset: 1px; }
 .bga { position: absolute; left: 0.4rem; right: 0.4rem; top: 0.4rem; background: #12171b; border: 1px solid #6cb6ff; padding: 6px 8px; z-index: 2; }

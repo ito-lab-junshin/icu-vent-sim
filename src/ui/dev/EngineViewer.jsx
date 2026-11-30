@@ -49,7 +49,9 @@ const INITIAL = {
 function toEngine(u) {
   const base = toEnginePatient(u);
   // 3 区画の肺：シナリオの肺を使う。抵抗と、ガス交換・循環の値（シャント率と肺胞死腔率を除く）はスライダーの値を使う
-  const patient = u.lungModel === 'none' ? base.patient : { ...base.patient, lung: getScenario(u.lungModel).patient.lung };
+  // 肺損傷・分泌物・腎臓の代償なども、シナリオの値で動く。自発呼吸だけは、このページのスライダーの値を使う（呼吸ドライブは使わない）
+  const sc = u.lungModel === 'none' ? null : getScenario(u.lungModel);
+  const patient = sc ? { ...base.patient, lung: sc.patient.lung, dynamics: { ...sc.patient.dynamics, drive: null } } : base.patient;
   return {
     patient,
     effort: base.effort,
@@ -127,6 +129,7 @@ export default function EngineViewer() {
               <p className="ev-note">
                 いまの肺：開いている割合 {fmt(lungNow.o, 2)}、コンプライアンス {fmt(lungNow.cEff * 1000, 1)} mL/cmH2O、
                 シャント率 {fmt(lungNow.shunt * 100, 1)} %、肺胞死腔率 {fmt(lungNow.vdAlv * 100, 1)} %、吸気終末の肺胞圧 {fmt(lungNow.pEndInsp, 1)} cmH2O。
+                {status.care ? `肺損傷指数 ${fmt(status.care.injury, 3)}（肺に出た分 ${fmt(status.care.damage, 3)}、増える速さ ${fmt(status.care.injuryRatePerHour, 4)} /時間）、メカニカルパワー ${fmt(status.care.mechanicalPower, 1)} J/min、分泌物 ${fmt(status.care.secretions * 100, 0)} %。` : ''}
                 3 区画の肺では、下のコンプライアンス・シャント率・肺胞死腔率のスライダーは使われません。選び直すと最初からやり直します。値は仮の値です。
               </p>
             ) : (

@@ -27,8 +27,8 @@ const lung = (cFullMl, fNormal, fRecruitable, fNon, o0, vdAlvBase) => ({
 
 // model: Phase 4B の値（どれも仮の値。伊藤先生の確認待ち）
 //   drive：鎮静が浅く、pH が phRef、SpO2 が 90 % 以上のときの自発呼吸。正常肺と重症 ARDS は深い鎮静で始めるので、最初は自発呼吸なし。
-//          COPD 増悪は、最初の状態（pH 7.44 前後）で Pmus 5 cmH2O・18 回/min になるように phRef を 7.44 とした
-//   renal：PaCO2 が paco2Ref のまま続いたときに落ち着く HCO3。COPD 増悪は、慢性的に PaCO2 が高い状態（63 mmHg で HCO3 32）を基準にした
+//          COPD 増悪は、最初の状態（PaCO2 54 mmHg、pH 7.40）で Pmus 5 cmH2O・18 回/min になる
+//   renal：PaCO2 が paco2Ref のまま続いたときに落ち着く HCO3。COPD 増悪は、慢性的に PaCO2 が高い状態（54 mmHg で HCO3 32）を基準にした
 //   course：重症 ARDS は、非リクルート区画の半分が、時定数 7 日でリクルート可能区画に変わっていく
 //   bronchoResponse：気管支拡張薬で気道抵抗が下がる割合。secretionRatePerHour：分泌物がたまる速さ
 const DYNAMICS = {
@@ -42,7 +42,7 @@ const DYNAMICS = {
     care: { sedation: 'deep', prone: false }, bronchoResponse: 0.05, secretionRatePerHour: 0.1,
   },
   copd: {
-    drive: { pmusBase: 5, rateBase: 18, tiEffort: 0.8, phRef: 7.44 }, renal: { hco3Ref: 32, paco2Ref: 63 }, course: null,
+    drive: { pmusBase: 5, rateBase: 18, tiEffort: 0.8, phRef: 7.4 }, renal: { hco3Ref: 32, paco2Ref: 54 }, course: null,
     care: { sedation: 'light', prone: false }, bronchoResponse: 0.4, secretionRatePerHour: 0.15,
   },
 };
@@ -89,7 +89,9 @@ export const SCENARIOS = [
     patient: {
       rInsp: 18, rExp: 30,
       lung: lung(80, 0.90, 0.05, 0.05, 1, 0.30),
-      gas: { ...COMMON_GAS, hb: 14, vo2: 270, vco2: 220, hco3: 32, coBase: 5.0 },
+      // model: 最初の PaCO2 を 54 mmHg とする（HCO3 32 で pH 7.40。「PaCO2 が高く pH が保たれている状態」から始める。
+      //        最初の設定で落ち着く PaCO2 が 54 mmHg なので、開始直後の値の動きがなくなる）
+      gas: { ...COMMON_GAS, hb: 14, vo2: 270, vco2: 220, hco3: 32, coBase: 5.0, paco2Initial: 54 },
     },
     // model: 自発呼吸の大きさ・回数・吸気努力の時間は仮の値（呼吸ドライブは 4B で作る）
     effort: { pmusMax: 5, rate: 18, tiEffort: 0.8 },

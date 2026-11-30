@@ -11,9 +11,9 @@
 export const PARALYSIS_DURATION = 3600;
 // model: 腹臥位の効果が出る・消える時定数 30 分
 export const PRONE_TAU = 1800;
-// model: 腹臥位の効果がいちばん出たとき、開放圧が 6 cmH2O、閉鎖圧が 3 cmH2O 下がり（開きやすく、閉じにくくなる）、
-//        虚脱・浸潤した肺への血流がさらに 25 % 減る
-export const PRONE = { pOpenDrop: 6, pCloseDrop: 3, perfusionDrop: 0.25 };
+// model: 腹臥位の効果がいちばん出たとき、開放圧が 4 cmH2O、閉鎖圧が 2 cmH2O 下がり（開きやすく、閉じにくくなる）、
+//        虚脱・浸潤した肺への血流がさらに 10 % 減る
+export const PRONE = { pOpenDrop: 4, pCloseDrop: 2, perfusionDrop: 0.1 };
 // model: 気管支拡張薬の効果が消える時定数 4 時間
 export const BRONCHODILATOR_TAU = 4 * 3600;
 // model: 分泌物がいちばんたまったとき、気道抵抗が 30 % 上がる

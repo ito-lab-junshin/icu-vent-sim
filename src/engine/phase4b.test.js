@@ -224,11 +224,13 @@ describe('腎臓による代償と BE', () => {
     expect(baseExcess(31, phFromHco3(31, 60))).toBeGreaterThan(4); // 代償のあとは正
   });
 
-  it('シナリオの中でも HCO3 が動く：COPD 増悪は、換気されて PaCO2 が下がると、HCO3 がゆっくり下がる', () => {
+  it('シナリオの中でも HCO3 が動く：COPD 増悪で呼吸回数を上げて PaCO2 を下げると、HCO3 がゆっくり下がる', () => {
     const { sc, st, state } = start('copd');
     const later = jump(state, sc.patient, st, 'pb980', null, 24 * 3600).state;
-    expect(later.slow.hco3).toBeLessThan(32);
-    expect(later.slow.hco3).toBeGreaterThan(27);
+    const washed = jump(giveParalytic(state), sc.patient, { ...st, rr: 24 }, 'pb980', null, 3600).state;
+    const washed24 = jump(washed, sc.patient, { ...st, rr: 24 }, 'pb980', null, 23 * 3600).state;
+    expect(washed24.slow.hco3).toBeLessThan(later.slow.hco3 - 1);
+    expect(Math.abs(later.slow.hco3 - 32)).toBeLessThan(2); // 最初の状態が落ち着いた状態なので、大きくは動かない
     expect(deriveVitals(later.slow, sc.patient.gas).hco3).toBe(later.slow.hco3);
   }, 60000);
 });

@@ -53,6 +53,13 @@ export function useVentSimulation(inputsRef, windowSec = 10) {
       terminated: Boolean(s.breath?.highPressureTerminated),
       vitals: vitalsOf(s, inputsRef.current),
       lung: s.slow && s.slow.o != null ? { o: s.slow.o, cEff: s.slow.cEff, shunt: s.slow.shunt, vdAlv: s.slow.vdAlv, pEndInsp: s.slow.pEndInsp } : null,
+      // 処置と遅い変化（patient.dynamics があるときだけ）
+      care: s.slow && s.slow.care ? {
+        sedation: s.slow.care.sedation, prone: s.slow.care.prone, paralysisLeft: s.slow.paralysisLeft,
+        proneEffect: s.slow.proneEffect, bronchoEffect: s.slow.bronchoEffect, secretions: s.slow.secretions,
+        injury: s.slow.injury, damage: s.slow.damage, injuryRatePerHour: s.slow.injuryRatePerHour ?? 0, mechanicalPower: s.slow.mechanicalPower ?? 0,
+        effort: s.slow.effort ?? null,
+      } : null,
       baseline: baselineOf(s, inputsRef.current.settings),
     };
   };
@@ -115,6 +122,11 @@ export function useVentSimulation(inputsRef, windowSec = 10) {
   const inspHold = useCallback((seconds) => { sim.current.state = requestInspHold(sim.current.state, seconds); }, []);
   const expHold = useCallback((seconds) => { sim.current.state = requestExpHold(sim.current.state, seconds); }, []);
   const manualBreath = useCallback(() => { sim.current.state = requestManualBreath(sim.current.state); }, []);
+  // 処置など、状態を書き換える操作（engine/treatments.js の関数を渡す）。すぐに画面に反映する
+  const applyToState = (fn) => {
+    sim.current.state = fn(sim.current.state);
+    setStatus(statusOf());
+  };
   // 設定を変えた時刻に印を付ける（トレンドグラフに縦線で出る）
   const markEvent = useCallback(() => {
     sim.current.marks.push(sim.current.state.n * DT);
@@ -146,6 +158,6 @@ export function useVentSimulation(inputsRef, windowSec = 10) {
 
   return {
     sim, breaths, status, running, setRunning, speed, setSpeed, trendVersion,
-    inspHold, expHold, manualBreath, markEvent, jumpBy, reset,
+    inspHold, expHold, manualBreath, markEvent, jumpBy, reset, applyToState,
   };
 }
