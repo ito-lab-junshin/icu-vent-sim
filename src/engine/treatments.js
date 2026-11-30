@@ -16,8 +16,10 @@ export const PRONE_TAU = 1800;
 export const PRONE = { pOpenDrop: 4, pCloseDrop: 2, perfusionDrop: 0.1 };
 // model: 気管支拡張薬の効果が消える時定数 4 時間
 export const BRONCHODILATOR_TAU = 4 * 3600;
-// model: 分泌物がいちばんたまったとき、気道抵抗が 30 % 上がる
-export const SECRETION_RESISTANCE = 0.3;
+// model: 分泌物がいちばんたまったとき、気道抵抗が 15 % 上がる。
+//        2026-11-30 に 30 % から下げた。重症 ARDS の最初の設定のままで、分泌物だけで PaCO2 が 54 → 81 mmHg まで上がり、
+//        伊藤先生から「あり得ない」との指摘があったため（たまる速さも、シナリオの側で下げた）
+export const SECRETION_RESISTANCE = 0.15;
 
 const withSlow = (state, patch) => (state.slow ? { ...state, slow: { ...state.slow, ...patch } } : state);
 const hasDynamics = (state) => Boolean(state.slow && state.slow.care);

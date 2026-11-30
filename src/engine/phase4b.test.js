@@ -188,8 +188,8 @@ describe('処置と呼吸ドライブ', () => {
   it('分泌物は時間とともにたまって気道抵抗が上がり、吸引で戻る', () => {
     const { sc, st, state } = start('copd');
     const later = jump(state, sc.patient, st, 'pb980', null, 4 * 3600).state;
-    expect(later.slow.secretions).toBeCloseTo(0.6, 2); // 1 時間あたり 0.15
-    expect(effectivePatient(sc.patient, later.slow).rExp).toBeCloseTo(30 * (1 + 0.3 * 0.6), 1);
+    expect(later.slow.secretions).toBeCloseTo(0.2, 2); // 1 時間あたり 0.05
+    expect(effectivePatient(sc.patient, later.slow).rExp).toBeCloseTo(30 * (1 + 0.15 * 0.2), 1);
     const cleaned = suction(later);
     expect(cleaned.slow.secretions).toBe(0);
     expect(effectivePatient(sc.patient, cleaned.slow).rExp).toBeCloseTo(30, 6);
@@ -271,6 +271,14 @@ describe('病態の経過と画像', () => {
 });
 
 describe('時間経過と決定性', () => {
+  it('重症 ARDS を最初の設定のまま 24 時間進めても、分泌物だけでは PaCO2 が大きく上がらない', () => {
+    const { sc, st, state } = start('ards');
+    const h1 = jump(state, sc.patient, st, 'pb980', null, 3600).state;
+    const h24 = jump(h1, sc.patient, st, 'pb980', null, 23 * 3600).state;
+    expect(h24.slow.paCO2 - h1.slow.paCO2).toBeLessThan(8); // 1 時間後（落ち着いた値）からの上がり方
+    expect(h24.slow.secretions).toBeCloseTo(0.72, 2);
+  }, 120000);
+
   // 受け入れ条件 31（2 つの設定の具体的な値は、報告の表を参照）
   // 12 時間では、肺損傷指数と C がはっきり分かれる。シャント率は、損傷で増える分と、圧が上がって肺が開く分が打ち消し合い、
   // 24 時間で分かれる。SpO2 は、負担の大きい設定のほうが FiO2 と心拍出量が高いため、この時間では下がらない（報告を参照）

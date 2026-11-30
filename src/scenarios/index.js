@@ -30,20 +30,21 @@ const lung = (cFullMl, fNormal, fRecruitable, fNon, o0, vdAlvBase) => ({
 //          COPD 増悪は、最初の状態（PaCO2 54 mmHg、pH 7.40）で Pmus 5 cmH2O・18 回/min になる
 //   renal：PaCO2 が paco2Ref のまま続いたときに落ち着く HCO3。COPD 増悪は、慢性的に PaCO2 が高い状態（54 mmHg で HCO3 32）を基準にした
 //   course：重症 ARDS は、非リクルート区画の半分が、時定数 7 日でリクルート可能区画に変わっていく
-//   bronchoResponse：気管支拡張薬で気道抵抗が下がる割合。secretionRatePerHour：分泌物がたまる速さ
+//   bronchoResponse：気管支拡張薬で気道抵抗が下がる割合。
+//   secretionRatePerHour：分泌物がたまる速さ（1 時間あたり。正常肺 2 %、重症 ARDS 3 %、COPD 増悪 5 %。2026-11-30 に 5／10／15 % から下げた）
 const DYNAMICS = {
   normal: {
     drive: { pmusBase: 5, rateBase: 16, tiEffort: 0.8, phRef: 7.4 }, renal: { hco3Ref: 24, paco2Ref: 40 }, course: null,
-    care: { sedation: 'deep', prone: false }, bronchoResponse: 0.05, secretionRatePerHour: 0.05,
+    care: { sedation: 'deep', prone: false }, bronchoResponse: 0.05, secretionRatePerHour: 0.02,
   },
   ards: {
     drive: { pmusBase: 5, rateBase: 20, tiEffort: 0.8, phRef: 7.4 }, renal: { hco3Ref: 22, paco2Ref: 40 },
     course: { resolveShare: 0.5, resolveTauHours: 168 },
-    care: { sedation: 'deep', prone: false }, bronchoResponse: 0.05, secretionRatePerHour: 0.1,
+    care: { sedation: 'deep', prone: false }, bronchoResponse: 0.05, secretionRatePerHour: 0.03,
   },
   copd: {
     drive: { pmusBase: 5, rateBase: 18, tiEffort: 0.8, phRef: 7.4 }, renal: { hco3Ref: 32, paco2Ref: 54 }, course: null,
-    care: { sedation: 'light', prone: false }, bronchoResponse: 0.4, secretionRatePerHour: 0.15,
+    care: { sedation: 'light', prone: false }, bronchoResponse: 0.4, secretionRatePerHour: 0.05,
   },
 };
 
