@@ -3,6 +3,8 @@
 import bpy, bmesh, sys, json, math, os
 from mathutils import Vector, Matrix, Euler
 from bpy_extras.object_utils import world_to_camera_view
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mh
 
 OUT = sys.argv[1]; MODE = sys.argv[2] if len(sys.argv) > 2 else 'preview'
 os.makedirs(OUT, exist_ok=True)
@@ -32,7 +34,7 @@ M = dict(
     dark=mat('dark', (.045, .05, .055), .28), counter=mat('counter', (.018, .02, .024), .16),
     steel=mat('steel', (.72, .74, .76), .25, 1), black=mat('black', (.012, .013, .015), .22),
     screen=mat('screen', (.004, .005, .007), .12), sheet=mat('sheet', (.86, .88, .90), .75),
-    blanket=mat('blanket', (.30, .50, .70), .85), skin=mat('skin', (.80, .58, .46), .55), hair=mat('hair', (.05, .04, .04), .6),
+    blanket=mat('blanket', (.13, .30, .55), .85), skin=mat('skin', (.80, .58, .46), .55), hair=mat('hair', (.05, .04, .04), .6),
     scrub=mat('scrub', (.035, .16, .36), .75), cap=mat('cap', (.45, .68, .80), .7), shoe=mat('shoe', (.85, .86, .87), .5),
     hose=mat('hose', (.80, .88, .93), .35, trans=.55), red=mat('red', (.42, .02, .03), .3), red2=mat('red2', (.78, .05, .05), .3),
     o2=mat('o2', (.05, .50, .22), .4), air=mat('air', (.85, .70, .08), .4), vac=mat('vac', (.06, .06, .07), .4),
@@ -170,47 +172,47 @@ bpy.context.view_layer.update()
 BM = back.matrix_world
 def onback(p): return tuple(BM @ Vector(p))
 
-# ---------- 人（骨組みに Skin で肉を付ける） ----------
-def skinned(name, pts, edges, radii, m, sub=2):
-    me = bpy.data.meshes.new(name); me.from_pydata(pts, edges, []); me.update()
-    o = bpy.data.objects.new(name, me); C.objects.link(o)
-    sk = o.modifiers.new('skin', 'SKIN'); sk.use_smooth_shade = True
-    for i, v in enumerate(me.skin_vertices[0].data):
-        r = radii[i]; v.radius = (r, r) if not isinstance(r, tuple) else r; v.use_root = (i == 0)
-    ss = o.modifiers.new('sub', 'SUBSURF'); ss.levels = sub; ss.render_levels = sub
-    me.materials.append(m); return o
-
-# 患者：ベッドの上（背上げの面に沿う）。毛布の下に入る
-ph = onback((0, .0, .09)); psh = onback((0, .46, .11)); pch = onback((0, .28, .12)); pnk = onback((0, .56, .12)); phd = onback((0, .72, .19))
-pts = [ph, pch, psh, pnk,
-       onback((-.19, .44, .10)), onback((.19, .44, .10)), onback((-.25, .16, .09)), onback((.25, .16, .09)), (-.27, -.10, .70), (.27, -.10, .70),
-       (-.10, .05, .70), (.10, .05, .70), (-.11, -.42, .72), (.11, -.42, .72), (-.11, -.84, .69), (.11, -.84, .69), (-.11, -.90, .80), (.11, -.90, .80)]
-edges = [(0, 1), (1, 2), (2, 3), (2, 4), (2, 5), (4, 6), (5, 7), (6, 8), (7, 9), (0, 10), (0, 11), (10, 12), (11, 13), (12, 14), (13, 15), (14, 16), (15, 17)]
-rad = [(.15, .09), (.16, .095), (.13, .08), .05, .055, .055, .042, .042, .035, .035, .075, .075, .055, .055, .04, .04, .04, .04]
-body = skinned('patient', pts, edges, rad, M['sheet'])
-head = ball('phead', .095, phd, M['skin'], scale=(.92, 1.08, 1.0)); head.rotation_euler = (ANG, 0, 0)
-ball('phair', .097, tuple(Vector(phd) + BM.to_3x3() @ Vector((0, .03, -.012))), M['hair'], scale=(.93, 1.0, .9)).rotation_euler = (ANG, 0, 0)
-nose = Vector(phd) + BM.to_3x3() @ Vector((0, -.055, .085))
-ball('pnose', .016, tuple(nose), M['skin'], scale=(.8, 1.4, 1))
-mouth = Vector(phd) + BM.to_3x3() @ Vector((0, -.085, .07))
-# 気管チューブと蛇管
+# 患者：MakeHuman の人体をベッドに寝かせる（背上げの面に沿わせ、足は平らな面へ）
+pt = mh.Human('pt'); mh.dress(pt, top=(.80, .85, .88), pants=None, shoes=None, hair=(.10, .09, .085), gown=True, sleeve=1.5, skin=(.80, .60, .50))
+mh.arms_down(pt, 'L', down=40, fwd=8); mh.arms_down(pt, 'R', down=40, fwd=8)
+RX = math.radians(-(90 - 32)); Rm = Matrix.Rotation(RX, 4, 'X')
+root = pt.point('root____head'); P = BM @ Vector((0, .0, .145))
+pt.arm.rotation_euler = (RX, 0, 0); pt.arm.location = P - (Rm @ root); bpy.context.view_layer.update()
+for sd in ('L', 'R'): pt.rot(f'upperleg01.{sd}', (1, 0, 0), -32)
+mh.legs_in(pt, 4)
+ez = pt.point('eye.L____head').z
+mouth = pt.world('head', (0, pt.hy0 + .012, ez - .072))
+# 気管チューブ、固定のテープ、蛇管
 tube('ett', [tuple(mouth), tuple(mouth + Vector((.0, -.05, .07))), tuple(mouth + Vector((.05, -.10, .10)))], .007, M['hose'])
 ycon = mouth + Vector((.05, -.10, .10))
 ball('ycon', .016, tuple(ycon), M['white'])
+box('etape', (.075, .012, .022), tuple(mouth + Vector((0, -.006, .004))), M['white'], rot=(math.radians(32), 0, 0), bevel=.004)
 
 # 毛布：上から体とマットレスに沿わせる
 bpy.context.view_layer.update()
 dg = bpy.context.evaluated_depsgraph_get()
 tg = bpy.data.meshes.new('target'); bmt = bmesh.new()
-for o in (body, bpy.data.objects['matt'], mb):
+# 毛布をのせる形：体より少し太い、なめらかな形（描かない）。細い足に毛布がくい込むのを防ぐ
+PB = pt.arm.pose.bones; AW = pt.arm.matrix_world
+wp = lambda b, tail=False: tuple(AW @ (PB[b].tail if tail else PB[b].head))
+pp = [wp('root'), wp('spine03'), wp('spine01'), wp('upperleg01.L'), wp('upperleg01.R'), wp('lowerleg01.L'), wp('lowerleg01.R'), wp('foot.L'), wp('foot.R'), wp('foot.L', True), wp('foot.R', True)]
+pe = [(0, 1), (1, 2), (0, 3), (0, 4), (3, 5), (4, 6), (5, 7), (6, 8), (7, 9), (8, 10)]
+me = bpy.data.meshes.new('proxy'); me.from_pydata(pp, pe, []); me.update()
+proxy = bpy.data.objects.new('proxy', me); C.objects.link(proxy); proxy.hide_render = True
+sk = proxy.modifiers.new('skin', 'SKIN')
+for i, r in enumerate([(.23, .19), (.21, .17), (.19, .13), .125, .125, .10, .10, .10, .10, .125, .125]):
+    v = me.skin_vertices[0].data[i]; v.radius = r if isinstance(r, tuple) else (r, r); v.use_root = (i == 0)
+proxy.modifiers.new('sub', 'SUBSURF').levels = 2
+bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+for o in (proxy, bpy.data.objects['matt'], mb):
     e = o.evaluated_get(dg); t = bpy.data.meshes.new_from_object(e); t.transform(o.matrix_world); bmt.from_mesh(t)
 bmt.to_mesh(tg); bmt.free()
 target = bpy.data.objects.new('target', tg); C.objects.link(target); target.hide_render = True
-bpy.ops.mesh.primitive_grid_add(x_subdivisions=44, y_subdivisions=72, size=1, location=(0, -.30, 1.6))
-bl = bpy.context.object; bl.name = 'blanket'; bl.scale = (.90, 1.44, 1); bpy.ops.object.transform_apply(scale=True)
+bpy.ops.mesh.primitive_grid_add(x_subdivisions=44, y_subdivisions=72, size=1, location=(0, -.435, 1.6))
+bl = bpy.context.object; bl.name = 'blanket'; bl.scale = (.90, 1.21, 1); bpy.ops.object.transform_apply(scale=True)
 sw = bl.modifiers.new('sw', 'SHRINKWRAP'); sw.target = target; sw.wrap_method = 'PROJECT'; sw.use_project_z = True
-sw.use_negative_direction = True; sw.use_positive_direction = False; sw.offset = .012
-sm = bl.modifiers.new('sm', 'SMOOTH'); sm.iterations = 12; sm.factor = .6
+sw.use_negative_direction = True; sw.use_positive_direction = False; sw.offset = .03
+sm = bl.modifiers.new('sm', 'SMOOTH'); sm.iterations = 8; sm.factor = .5
 so = bl.modifiers.new('so', 'SOLIDIFY'); so.thickness = .012
 ss = bl.modifiers.new('ss', 'SUBSURF'); ss.levels = 1; ss.render_levels = 2
 finish(bl, M['blanket'])
@@ -304,25 +306,23 @@ for i in range(3):
     cyl(f'syr{i}', .014, .13, (PX + .06, PY - .135, z + .02), M['bag'], rot=(0, math.pi / 2, 0))
     screen(f'p{i}', .085, .045, (PX - .085, PY - .127, z + .005), (0, 0, 0), bezel=.004)
 
-# ---------- 看護師（後ろ姿） ----------
-def person(loc, rz):
-    r = empty('nurse', loc, (0, 0, rz))
-    pts = [(0, 0, .96), (0, 0, 1.18), (0, .01, 1.38), (0, .02, 1.50),
-           (-.19, .01, 1.42), (.19, .01, 1.42), (-.23, .09, 1.17), (.23, .10, 1.17), (-.19, .30, 1.13), (.17, .33, 1.20),
-           (-.09, 0, .92), (.09, 0, .92), (-.10, .02, .50), (.10, .02, .50), (-.10, 0, .09), (.10, 0, .09)]
-    edges = [(0, 1), (1, 2), (2, 3), (2, 4), (2, 5), (4, 6), (5, 7), (6, 8), (7, 9), (0, 10), (0, 11), (10, 12), (11, 13), (12, 14), (13, 15)]
-    rad = [(.16, .11), (.15, .10), (.17, .105), .055, .06, .06, .046, .046, .038, .038, .085, .085, .06, .06, .045, .045]
-    b = skinned('nbody', pts, edges, rad, M['scrub']); b.parent = r
-    for n, p, m, sc in (('nhead', (0, .03, 1.64), 'skin', (.9, 1.0, 1.1)), ('ncap', (0, .045, 1.675), 'cap', (.95, 1.02, .9)),
-                        ('nhl', (-.19, .34, 1.12), 'skin', (.5, .9, .5)), ('nhr', (.17, .37, 1.20), 'skin', (.5, .9, .5)),
-                        ('nsl', (-.10, .04, .045), 'shoe', (.55, 1.3, .45)), ('nsr', (.10, .04, .045), 'shoe', (.55, 1.3, .45))):
-        o = ball(n, .1 if 'head' in n or 'cap' in n else .09, p, M[m], scale=sc); o.parent = r
-    return r
-person((1.12, .50, 0), math.radians(80))
+# ---------- 人：医師（ベッドの右）、看護師（輸液ポンプの前）、手前の席の技士（後ろ姿） ----------
+SCRUB_DR, SCRUB_NS, SCRUB_CE = (.03, .10, .26), (.22, .42, .58), (.10, .33, .42)
+CAPC, MASKC = (.10, .30, .42), (.72, .84, .92)
+dr = mh.Human('dr'); mh.dress(dr, top=SCRUB_DR, pants=SCRUB_DR, cap=CAPC, mask=MASKC, sleeve=.5)
+mh.legs_in(dr, 6); mh.arms_down(dr, 'L', down=44, fwd=8, elbow=22); mh.arms_down(dr, 'R', down=42, fwd=34, elbow=42)
+dr.rot('neck01', (1, 0, 0), 10); dr.place((1.02, .52, 0), rz=-62)
+ns = mh.Human('ns'); mh.dress(ns, top=SCRUB_NS, pants=SCRUB_NS, cap=CAPC, mask=MASKC, sleeve=.5)
+mh.legs_in(ns, 6); mh.arms_down(ns, 'L', down=42, fwd=4, elbow=15); mh.arms_down(ns, 'R', down=36, fwd=62, elbow=35)
+ns.place((-1.04, .26, 0), rz=-128)
+ce = mh.Human('ce'); mh.dress(ce, top=SCRUB_CE, pants=SCRUB_CE, cap=CAPC, mask=MASKC, sleeve=.5)
+mh.arms_down(ce, 'L', down=38, fwd=25, elbow=60); mh.arms_down(ce, 'R', down=38, fwd=25, elbow=60)
+ce.rot('neck01', (1, 0, 0), 6); ce.place((.21, -3.30, 1.37 - ce.hz1), rz=172)
 
 # ---------- 手前：スタッフの席の天板 ----------
-box('counter', (6.4, 1.0, .05), (0, -2.95, .985), M['counter'], bevel=.012)
+box('counter', (6.4, .62, .05), (0, -2.76, .985), M['counter'], bevel=.012)
 box('counterf', (6.4, .05, .14), (0, -2.47, .92), M['counter'], bevel=.01)
+box('counterb', (6.4, .04, 1.0), (0, -3.05, .49), M['counter'], bevel=.006)   # 席の側の板（天板の下が見えないように）
 # 席のタブレット（患者の経過を映す）、キーボード、ペン
 box('tabst', (.10, .10, .09), (-.30, -2.60, 1.05), M['dark'], bevel=.01)
 screen('tab', .29, .19, (-.30, -2.66, 1.125), (math.radians(-24), 0, math.radians(8)), bezel=.012)
@@ -332,7 +332,7 @@ cyl('cup', .035, .09, (.52, -2.62, 1.055), M['white'], bevel=.006)
 
 # ---------- カメラ・描画 ----------
 cd = bpy.data.cameras.new('cam'); cd.lens = 26; cd.sensor_width = 36
-cam = bpy.data.objects.new('cam', cd); C.objects.link(cam); cam.location = (.02, -3.72, 1.52)
+cam = bpy.data.objects.new('cam', cd); C.objects.link(cam); cam.location = (.02, -4.22, 1.52)
 aim = Vector((.0, .30, 1.03)); cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
 S.camera = cam
 W = bpy.data.worlds.new('w'); S.world = W
@@ -364,6 +364,11 @@ def render(name):
     S.render.filepath = os.path.join(OUT, name); bpy.ops.render.render(write_still=True)
 
 which = sys.argv[3] if len(sys.argv) > 3 else 'on,off,depth'
+if os.environ.get('CROP'):
+    x0, x1, y0, y1 = map(float, os.environ['CROP'].split(','))
+    S.render.use_border = True; S.render.use_crop_to_border = True
+    S.render.border_min_x, S.render.border_max_x, S.render.border_min_y, S.render.border_max_y = x0, x1, 1 - y1, 1 - y0
+    S.render.resolution_x, S.render.resolution_y = 1600, 1000; S.cycles.samples = 24
 if 'on' in which: render('icu_on.png')
 if 'off' in which:
     for l in LAMPS: l.energy = 0
