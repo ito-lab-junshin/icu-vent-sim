@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ConfirmButton from '../common/ConfirmButton.jsx';
 import { ECMO_CONFIGS, DRAIN_SIZES, RETURN_SIZES, DL_SIZES, ecmoFlowState } from '../../engine/ecmo.js';
 import CannulaDiagram from './CannulaDiagram.jsx';
 import Unverified from '../vent/Unverified.jsx';
@@ -98,7 +99,7 @@ export default function EcmoConsole({ api }) {
         <span className="ecmo-config">{ECMO_CONFIGS.find((c) => c.id === ecmo.config).label}（{ecmo.config === 'dl' ? `${ecmo.drainFr} Fr` : `脱血 ${ecmo.drainFr} Fr、送血 ${ecmo.returnFr} Fr`}）</span>
         {e?.insufficient && <strong className="ecmo-alarm" role="alert">脱血不良：設定した血流量が、このカニューレで引ける量を超えています</strong>}
         <button type="button" onClick={() => setSetupOpen((o) => !o)}>{setupOpen ? '位置の調整を閉じる' : 'カニューレの位置を調整する'}</button>
-        <button type="button" onClick={() => { if (window.confirm('VV ECMO を止めて離脱します。よろしいですか。')) setEcmo(null); }}>離脱する</button>
+        <ConfirmButton question="VV ECMO を止めて離脱しますか。" onConfirm={() => setEcmo(null)}>離脱する</ConfirmButton>
       </div>
       <div className="ecmo-body">
         <div className="ecmo-controls">

@@ -1,0 +1,24 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&amp;family=Noto+Sans+JP:wght@400;500;600;700&amp;display=swap"><link rel="stylesheet" href="lab/lab.css"><link rel="stylesheet" href="lab/doctor.css"><link rel="stylesheet" href="lab/vent.css"><script>window.LAB={key:'vent',en:'Mechanical Ventilation',ja:'人工呼吸器管理・VV ECMO シミュレータ',
+scene:{name:'icu',at:[.5,.44],atl:[.5,.42],on:[1.0,2.4],amp:.012,
+ screens:[{at:'vent',d:'vwave',r:[0,0,640,456],t0:2.7},{at:'mon',d:'vit',r:[640,0,384,244],t0:3.1},{at:'tab',d:'vtrend',r:[0,456,440,288],t0:3.5},{at:'ecmo',d:'vecmo',r:[640,244,384,261],t0:3.9},{at:'p0',d:'vpump',r:[640,505,190,100],t0:4.3,s:'12.0'},{at:'p1',d:'vpump',r:[830,505,190,100],t0:4.5,s:'3.5'}]},
+scr:(()=>{ /* 起動画面で流す、ICU の装置の画面（教育用に合成した波形） */
+ const F='"Inter Tight","Noto Sans JP",sans-serif';
+ const tx=(c,s,x,y,z,col,al='left',w=600)=>{c.font=`${w} ${z}px ${F}`;c.textAlign=al;c.fillStyle=col;c.fillText(s,x,y);};
+ const T=4.3,Ti=.95; /* 1 呼吸の長さと吸気時間（秒） */
+ const pres=p=>{const s=p*T;return s<Ti?5+13*Math.min(1,s/.12)+3*Math.exp(-s/.25)*(s>.12?1:s/.12):5+13*Math.exp(-(s-Ti)/.22);};
+ const flow=p=>{const s=p*T;return s<Ti?(s<.06?s/.06:1)*.9:-1*Math.exp(-(s-Ti)/.55);};
+ const vol=p=>{const s=p*T;return s<Ti?s/Ti:Math.exp(-(s-Ti)/.55);};
+ const sweep=(c,x,y,w,h,t,sec,f,col,lw)=>{const hd=(t/sec)%1,n=Math.ceil(w/1.5);c.strokeStyle=col;c.lineWidth=lw;c.lineJoin='round';c.beginPath();let pen=false;for(let i=0;i<=n;i++){const u=i/n,back=(hd-u+1)%1;if(back>.96||t<sec&&u>hd){pen=false;continue;}const s=t-back*sec,v=y-f(((s/T)%1+1)%1)*h;pen?c.lineTo(x+u*w,v):c.moveTo(x+u*w,v);pen=true;}c.stroke();};
+ return {
+  vwave(c,w,h,t,k){const u=t-(k.t0??0);c.fillStyle='#0b0f13';c.fillRect(0,0,w,h);
+   if(u<1){tx(c,'Self test',w/2,h*.46,h*.075,'#e8ecee','center');c.fillStyle='#283038';c.fillRect(w*.3,h*.56,w*.4,4);c.fillStyle='#e8ecee';c.fillRect(w*.3,h*.56,w*.4*Math.min(1,u/.95),4);return;}
+   c.fillStyle='#171c20';c.fillRect(0,0,w,h*.11);tx(c,'A/C  VC',12,h*.078,h*.055,'#e8ecee','left',700);tx(c,'PBW 66 kg',w-12,h*.078,h*.042,'#9aa5ad','right',500);
+   const X=10,W=w*.70;[['Paw','cmH2O','#f2d16b',p=>pres(p)/26,.36,.20],['Flow','L/min','#7fe3a0',p=>flow(p)*.5,.60,.16],['Volume','mL','#8ec5ff',p=>vol(p),.90,.18]].forEach(([n,un,col,f,y,a])=>{c.fillStyle='#232b31';c.fillRect(X,h*y,W,1);tx(c,n,X,h*(y-a)-2,h*.036,col);tx(c,un,X+h*.11,h*(y-a)-2,h*.03,'#7d8890','left',500);sweep(c,X,h*y,W,h*a,u-1,8,f,col,2.4);});
+   [['Ppeak','18','cmH2O'],['VTe','460','mL'],['f TOT','14','/min'],['MVe','6.4','L/min'],['PEEP','5.0','cmH2O']].forEach(([n,v,un],i)=>{const y=h*(.20+i*.165),x=w*.745;c.fillStyle='#171c20';c.fillRect(x,y-h*.065,w*.24,h*.15);tx(c,n,x+8,y-h*.02,h*.036,'#9aa5ad','left',500);tx(c,v,x+8,y+h*.065,h*.085,'#e8ecee','left',700);tx(c,un,x+w*.23,y+h*.065,h*.03,'#7d8890','right',500);});},
+  vtrend(c,w,h,t,k){const u=t-(k.t0??0);c.fillStyle='#0d1014';c.fillRect(0,0,w,h);tx(c,'ICU  Bed 3',12,h*.11,h*.07,'#e8ecee','left',700);tx(c,'Trend 6 h',w-12,h*.11,h*.055,'#9aa5ad','right',500);
+   [['SpO2','#78c8ff',x=>.72+.1*Math.sin(x*2.1)+.04*Math.sin(x*7),'97'],['HR','#69e68c',x=>.5+.12*Math.sin(x*1.3+1)+.05*Math.sin(x*9),'76'],['MAP','#ff7466',x=>.55+.14*Math.sin(x*1.7+2)+.04*Math.sin(x*6),'78']].forEach(([n,col,f,v],i)=>{const y0=h*(.22+i*.26),hh=h*.2;c.fillStyle='#1a2026';c.fillRect(12,y0,w*.72,hh);c.strokeStyle=col;c.lineWidth=2;c.beginPath();const N=80,m=Math.min(1,u/1.6);for(let j=0;j<=N*m;j++){const x=j/N,X=12+x*w*.72,Y=y0+hh-f(x*5+i)*hh;j?c.lineTo(X,Y):c.moveTo(X,Y);}c.stroke();tx(c,n,w*.78,y0+hh*.36,h*.055,'#9aa5ad','left',500);tx(c,v,w*.78,y0+hh*.95,h*.12,col,'left',700);});},
+  vecmo(c,w,h,t,k){c.fillStyle='#0c0e11';c.fillRect(0,0,w,h);tx(c,'VV ECMO',12,h*.13,h*.075,'#9aa5ad','left',600);
+   const fl=(3.5+.03*Math.sin(t*1.3)).toFixed(2);tx(c,fl,12,h*.52,h*.30,'#e8ecee','left',700);tx(c,'L/min',w*.56,h*.52,h*.085,'#9aa5ad','left',500);
+   [['rpm','2850'],['Pven','-62'],['Part','168'],['Sweep','4.0']].forEach(([n,v],i)=>{const x=12+i*(w-24)/4;tx(c,n,x,h*.72,h*.06,'#9aa5ad','left',500);tx(c,v,x,h*.90,h*.105,i===1?'#8ec5ff':i===2?'#ff8d7e':'#e8ecee','left',700);});},
+  vpump(c,w,h,t,k){c.fillStyle='#07120c';c.fillRect(0,0,w,h);tx(c,k.s,w*.62,h*.72,h*.6,'#7fe3a0','right',700);tx(c,'mL/h',w*.66,h*.72,h*.24,'#5aa877','left',500);const b=Math.floor(t/.7)%2;c.fillStyle=b?'#7fe3a0':'#1f3b2a';c.fillRect(w*.06,h*.12,h*.14,h*.14);}
+ };})()}</script><script src="lab/lab.js"></script><script src="lab/doc-vent.js"></script><script src="lab/doctor.js"></script><script src="lab/vent-doctor.js"></script>
